@@ -32,7 +32,7 @@ struct TrainerDashboardView: View {
     private let blue   = Color(red: 37  / 255, green: 99  / 255, blue: 235 / 255)
     private let amber  = Color(red: 217 / 255, green: 119 / 255, blue: 6 / 255)
     private let green  = Color(red: 34  / 255, green: 197 / 255, blue: 94  / 255)
-    private let canvas = Color.white
+    private let canvas = TTColor.pageCanvas
 
     var body: some View {
         NavigationStack {
@@ -366,8 +366,13 @@ struct TrainerDashboardView: View {
             }
             .padding(.vertical, 10)
             .padding(.horizontal, 12)
-            .background(Color(white: 0.97))
+            .background(Color.white)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(TTColor.ink.opacity(0.06), lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(0.035), radius: 6, y: 2)
         }
         .buttonStyle(TTHomeCardPressStyle())
         .overlay(alignment: .trailing) {
@@ -425,12 +430,13 @@ struct TrainerDashboardView: View {
                 .buttonStyle(.plain)
             }
         }
-        .background(Color(white: 0.97))
+        .background(Color.white)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(amber.opacity(0.18), lineWidth: 1)
         )
+        .shadow(color: .black.opacity(0.035), radius: 6, y: 2)
     }
 
     private func needsCheckInRow(_ item: QueueItem, state: TTFollowUpState) -> some View {
@@ -549,12 +555,13 @@ struct TrainerDashboardView: View {
                 .padding(.trailing, 14)
                 .padding(.leading, 10)
             }
-            .background(Color(white: 0.97))
+            .background(Color.white)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .strokeBorder(item.tint.opacity(0.18), lineWidth: 1)
             )
+            .shadow(color: .black.opacity(0.035), radius: 6, y: 2)
         }
         .buttonStyle(TTHomeCardPressStyle())
         // Sibling of the card button, so the two taps can never both fire.
@@ -734,8 +741,13 @@ struct TrainerDashboardView: View {
                 todayTraineeRow(row, status: statuses[row.trainee.id] ?? TraineeTodayStatus.none)
             }
         }
-        .background(Color(white: 0.97))
+        .background(Color.white)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(TTColor.ink.opacity(0.06), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.035), radius: 6, y: 2)
         .padding(.top, 12)
     }
 
@@ -852,12 +864,13 @@ struct TrainerDashboardView: View {
             }
         }
         .padding(20)
-        .background(Color(white: 0.98))
+        .background(Color.white)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(Color(white: 0.9), lineWidth: 1)
+                .strokeBorder(TTColor.ink.opacity(0.06), lineWidth: 1)
         )
+        .shadow(color: .black.opacity(0.035), radius: 6, y: 2)
     }
 
     private var allClearCard: some View {
@@ -875,12 +888,13 @@ struct TrainerDashboardView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(28)
-        .background(Color(white: 0.98))
+        .background(Color.white)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .strokeBorder(green.opacity(0.25), lineWidth: 1.5)
         )
+        .shadow(color: .black.opacity(0.035), radius: 6, y: 2)
     }
 
     // MARK: - Join requests card
@@ -920,12 +934,13 @@ struct TrainerDashboardView: View {
                 .padding(.trailing, 14)
                 .padding(.leading, 10)
             }
-            .background(Color(white: 0.97))
+            .background(Color.white)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .strokeBorder(orange.opacity(0.18), lineWidth: 1)
             )
+            .shadow(color: .black.opacity(0.035), radius: 6, y: 2)
         }
         .buttonStyle(TTHomeCardPressStyle())
         .accessibilityLabel("Review join requests: \(line)")

@@ -17,7 +17,7 @@ struct TrainerCoachVerificationView: View {
     @State private var isCanceling = false
     @State private var showCancelConfirm = false
 
-    private let canvas = Color(white: 0.98)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
 
     private var isTrainer: Bool {
@@ -383,7 +383,7 @@ private struct VerificationSubmitFormView: View {
     @State private var showFileImporter = false
     @State private var photoItem: PhotosPickerItem?
 
-    private let canvas = Color(white: 0.98)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
     private let maxBytes = 10 * 1024 * 1024
     private let allowedImportTypes: [UTType] = {
@@ -412,13 +412,10 @@ private struct VerificationSubmitFormView: View {
                 subtitle: "ID + certification required",
                 background: .white
             ) {
-                Button("Close") {
+                TTSheetCloseButton {
                     onFinished(false)
                     dismiss()
                 }
-                .font(TTFont.heading(14))
-                .foregroundStyle(TTColor.inkMuted)
-                .frame(width: TTModalSheetChrome.controlSize, height: TTModalSheetChrome.controlSize)
             }
 
             ScrollView(showsIndicators: false) {

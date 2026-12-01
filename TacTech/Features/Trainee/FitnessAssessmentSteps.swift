@@ -2382,11 +2382,11 @@ struct CalorieStep: View {
     @Binding var draft: FitnessAssessment
     var body: some View {
         AssessmentQuestion("What’s Your Calorie Goal per day?") {
-            Picker("Unit", selection: $draft.calorieUnit) {
-                Text("Kcal").tag("kcal")
-                Text("Joule’s").tag("kJ")
-            }
-            .pickerStyle(.segmented)
+            TTSegmentedPill(
+                items: ["kcal", "kJ"],
+                selection: $draft.calorieUnit,
+                title: { $0 == "kcal" ? "Kcal" : "Joule’s" }
+            )
             Text("\(displayValue)")
                 .font(TTFont.display(36))
                 .contentTransition(.numericText())

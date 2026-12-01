@@ -18,7 +18,7 @@ struct FindCoachesView: View {
     @State private var toast: TTToastMessage?
     @State private var searchTask: Task<Void, Never>?
 
-    private let canvas = Color(white: 0.98)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
 
     var body: some View {

@@ -16,6 +16,13 @@ private final class PlansSnapshotBox {
 }
 
 struct WorkoutPlansView: View {
+    /// Set by `TrainerPlansHubView`: shows the Workouts | Nutrition switch at the top. Nil (default) = unchanged screen.
+    var sectionSwitch: Binding<TrainerPlansSection>? = nil
+
+    init(sectionSwitch: Binding<TrainerPlansSection>? = nil) {
+        self.sectionSwitch = sectionSwitch
+    }
+
     @Environment(AppStore.self) private var store
     @State private var snapshotBox = PlansSnapshotBox()
     @Namespace private var searchNS
@@ -41,7 +48,7 @@ struct WorkoutPlansView: View {
 
     private let levels = ["Beginner", "Intermediate", "Advanced"]
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
     private let scrollSpace = "workoutPlans" // only passed to the `.plain` stacked list, which ignores it
 
@@ -78,6 +85,11 @@ struct WorkoutPlansView: View {
                 ) {
                     // Section header pins the controls row; the search field scrolls away with the list.
                     LazyVStack(alignment: .leading, spacing: 12, pinnedViews: [.sectionHeaders]) {
+                        if let sectionSwitch {
+                            TrainerPlansSectionPill(selection: sectionSwitch)
+                                .padding(.horizontal, 16)
+                                .padding(.top, 16)
+                        }
                         TTSearchEntryPill(
                             placeholder: TTSearchCopy.plans.pillPlaceholder,
                             query: displayQuery,
@@ -86,7 +98,7 @@ struct WorkoutPlansView: View {
                             showSearch = true
                         }
                         .padding(.horizontal, 16)
-                        .padding(.top, 16)
+                        .padding(.top, sectionSwitch == nil ? 16 : 0)
                         .onAppear { searchVisible = true }
                         .onDisappear { searchVisible = false }
 
@@ -829,7 +841,7 @@ struct WorkoutPlanDetailView: View {
     @State private var actionError: String?
     @State private var unassignTraineeId: String?
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
 
     init(plan: WorkoutPlan) {
@@ -936,7 +948,7 @@ struct WorkoutPlanDetailView: View {
             } label: {
                 HStack(spacing: 8) {
                     TTIcon(icon: .pencil1, filled: true, size: 14)
-                    Text("Modify")
+                    Text("Edit")
                         .font(TTFont.workSans(15, weight: .bold))
                 }
                 .foregroundStyle(TTColor.ink)
@@ -1791,7 +1803,7 @@ struct PlanQuickAssignSheet: View {
             .padding(.top, 10)
             .padding(.bottom, TTModalSheetChrome.contentBottomPadding)
         }
-        .background(Color(white: 0.97).ignoresSafeArea())
+        .background(TTColor.pageCanvas.ignoresSafeArea())
         .ttHideSystemNavigationBar()
         .ttToast($feedbackToast)
         .onAppear {
@@ -1944,7 +1956,7 @@ struct PlanQuickAssignSheet: View {
             .padding(.top, TTModalSheetChrome.contentTopPadding)
             .padding(.bottom, TTModalSheetChrome.contentBottomPadding)
         }
-        .background(Color(white: 0.97).ignoresSafeArea())
+        .background(TTColor.pageCanvas.ignoresSafeArea())
         .ttHideSystemNavigationBar()
         .ttAssignSuccessChrome(toast: $feedbackToast, celebrate: $celebrateAssign)
         .onAppear {
@@ -2009,7 +2021,7 @@ struct PlanAssignmentsListSheet: View {
     @State private var showCreatePlan = false
     @State private var toast: TTToastMessage?
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
 
     /// Same filter the assign sheet uses for "this trainer's plans".

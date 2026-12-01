@@ -26,6 +26,7 @@ struct WorkoutHubView: View {
     /// When presented as a sheet from Home, show a back control.
     var showsCloseChrome: Bool = false
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedTab: TraineeWorkoutTab = .today
     @State private var selectedDay = Date()
     @State private var isWeekExpanded = false
@@ -38,7 +39,7 @@ struct WorkoutHubView: View {
     @State private var deletingPlan: WorkoutPlan?
     @State private var showAssessmentReview = false
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
     private let charcoal = TTColor.charcoal
     private let orange = TTColor.actionOrange
@@ -159,24 +160,26 @@ struct WorkoutHubView: View {
     // MARK: - Pinned Tabs (Today / Plan / Progress)
 
     private func pinnedTabBar(proxy: ScrollViewProxy) -> some View {
-        VStack(spacing: 0) {
-            Picker("Workout section", selection: Binding(
-                get: { selectedTab },
-                set: { newValue in
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        selectedTab = newValue
-                        proxy.scrollTo("workoutTop", anchor: .top)
+        // The header's own collapse progress (0 at rest → 1 collapsed, and back): 48 pt → 34 pt, both ways.
+        TTHeaderCollapseReader { p in
+            TTSegmentedPill(
+                items: TraineeWorkoutTab.allCases,
+                selection: Binding(
+                    get: { selectedTab },
+                    set: { newValue in
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                            selectedTab = newValue
+                            proxy.scrollTo("workoutTop", anchor: .top)
+                        }
                     }
-                }
-            )) {
-                ForEach(TraineeWorkoutTab.allCases) { tab in
-                    Text(tab.title).tag(tab)
-                }
-            }
-            .pickerStyle(.segmented)
+                ),
+                title: { $0.title },
+                collapse: p
+            )
+            .accessibilityLabel("Workout section")
             .padding(.horizontal, TTSpace.screen)
-            .padding(.top, 12)
-            .padding(.bottom, 10)
+            .padding(.top, 8 + 6 * (1 - p))
+            .padding(.bottom, 8 + 2 * (1 - p))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(canvas)
@@ -1289,7 +1292,7 @@ struct ExerciseDetailView: View {
     @State private var showFormStudio = false
     @State private var formStudioToast: TTToastMessage?
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
     private let charcoal = TTColor.charcoal
     private let orange = TTColor.actionOrange
@@ -1521,7 +1524,7 @@ struct WorkoutSummaryView: View {
 
     @State private var trainAgain = false
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
     private let charcoal = TTColor.charcoal
     private let orange = TTColor.actionOrange
@@ -1694,7 +1697,7 @@ struct WorkoutSummaryView: View {
 
     @ViewBuilder
     private var trainAgainButton: some View {
-        if plan != nil {
+        if plan != nil, Calendar.current.isDateInToday(log.completedAt) {   // past days are read-only history
             Button { trainAgain = true } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "arrow.clockwise").font(.system(size: 15, weight: .bold))

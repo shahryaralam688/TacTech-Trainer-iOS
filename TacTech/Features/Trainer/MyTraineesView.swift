@@ -29,7 +29,7 @@ struct MyTraineesView: View {
     @State private var showShareSheet = false
     @State private var searchVisible = true
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
 
     init(initialFilter: TraineeRosterFilter = .all) {

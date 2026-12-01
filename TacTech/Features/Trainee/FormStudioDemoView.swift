@@ -65,18 +65,7 @@ struct FormStudioDemoView: View {
 
             Spacer(minLength: 8)
 
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 40, height: 40)
-                    .background(Color.black.opacity(0.45))
-                    .clipShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Close 3D form demonstration")
+            TTSheetCloseButton(accessibilityLabel: "Close 3D form demonstration") { dismiss() }
         }
         .padding(.horizontal, 16)
         .padding(.top, 12)
@@ -119,13 +108,7 @@ struct FormStudioDemoView: View {
                 .foregroundStyle(.white.opacity(0.7))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 28)
-            Button("Close") { dismiss() }
-                .font(TTFont.workSans(15, weight: .semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 10)
-                .background(Color.white.opacity(0.15))
-                .clipShape(Capsule())
+            TTSheetCloseButton { dismiss() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

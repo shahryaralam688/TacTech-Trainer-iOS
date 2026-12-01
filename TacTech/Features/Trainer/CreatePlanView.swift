@@ -73,7 +73,7 @@ struct CreatePlanView: View {
     @State private var showAssign = false
     @Environment(\.selectTrainerTab) private var selectTrainerTab
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
     private let orange = TTColor.actionOrange
     private let levels = ["Beginner", "Intermediate", "Advanced"]
@@ -1542,7 +1542,7 @@ struct ExerciseLibrarySheet: View {
     @State private var query = ""
     @State private var showCreateExercise = false
     @FocusState private var searchFocused: Bool
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
     private let orange = TTColor.actionOrange
 
@@ -1694,7 +1694,7 @@ struct CreateExerciseSheet: View {
 
     private enum Field { case name, muscle, equipment }
     private let difficulties = ["Beginner", "Intermediate", "Advanced"]
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
     private let orange = TTColor.actionOrange
 
@@ -1716,10 +1716,11 @@ struct CreateExerciseSheet: View {
                         Text("DIFFICULTY")
                             .font(TTFont.caption(11))
                             .foregroundStyle(TTColor.inkMuted)
-                        Picker("Difficulty", selection: $difficulty) {
-                            ForEach(difficulties, id: \.self) { Text($0).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
+                        TTSegmentedPill(
+                            items: difficulties,
+                            selection: $difficulty,
+                            title: { LocalizedStringKey($0) }
+                        )
                     }
                     .padding(14)
                     .background(cardFill)
@@ -1806,7 +1807,7 @@ private struct PlanSavedContent: View {
     var onAssign: () -> Void
     var onViewInPlans: () -> Void
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let orange = TTColor.actionOrange
 
     private var exerciseCount: Int { plan.days.reduce(0) { $0 + $1.exercises.count } }

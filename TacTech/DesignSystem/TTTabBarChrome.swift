@@ -102,33 +102,86 @@ private struct TTNavigationDepthReader: UIViewControllerRepresentable {
 // MARK: - Tab screen transition
 
 extension View {
-    /// Root-tab screen transition — a quick cross-fade (0.2 s ease-out). Which tab is visible is a pure function of
-    /// `selection`: the selected tab is at opacity 1 and every other tab at 0, whatever animation or timer is running.
-    /// Nothing depends on an animation finishing, so quick taps, swipes or a retarget in the middle of a fade can never
-    /// leave every tab hidden. SwiftUI retargets the running fade from its current value, so it is interruptible.
+    /// Root-tab screen transition: an opaque, Apple-style push. The incoming tab slides in from the side it belongs on
+    /// while the outgoing tab stays fully opaque underneath and drifts a quarter of the width the other way (parallax),
+    /// so no raw background is ever exposed. Every other tab is hidden (opacity 0).
+    /// Which tab is visible is still a function of `selection` plus a 0.30 s "settle" window; the window only decides
+    /// whether the outgoing tab is kept underneath, so a retarget or quick taps can never leave every tab hidden.
+    /// Tapping a tab and swiping between tabs both change `selection`, so they play the same slide.
     /// Tabs stay mounted: state, scroll position and navigation stacks are untouched.
-    /// (`order` is kept for the call sites; the fade needs no direction.)
     func ttTabFade<Tab: Hashable>(tab: Tab, selection: Tab, order: [Tab]) -> some View {
-        modifier(TTTabFade(tab: tab, selection: selection))
+        modifier(TTTabFade(tab: tab, selection: selection, order: order))
     }
 }
 
 private struct TTTabFade<Tab: Hashable>: ViewModifier {
     let tab: Tab
     let selection: Tab
+    let order: [Tab]
+
+    @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    static var duration: TimeInterval { 0.2 }
+    /// The tab that was in front before the current slide began (equals `selection` when nothing is moving).
+    @State private var previousSelection: Tab
+    /// The tab whose slide has been started. A newly selected tab renders at its start edge until this catches up,
+    /// then the spring carries it to 0. Starting it from a state change is what makes even a first visit slide.
+    @State private var arrivedFor: Tab?
+    @State private var hasAppeared = false
+
+    private static var duration: TimeInterval { 0.30 }
+
+    init(tab: Tab, selection: Tab, order: [Tab]) {
+        self.tab = tab
+        self.selection = selection
+        self.order = order
+        _previousSelection = State(initialValue: selection)
+        _arrivedFor = State(initialValue: selection)
+    }
+
+    private var isTransitioning: Bool { previousSelection != selection }
+
+    /// +1 when the incoming tab enters from the trailing edge (moving to a later tab in a left-to-right layout).
+    private var dir: CGFloat {
+        let from = order.firstIndex(of: previousSelection) ?? 0
+        let to = order.firstIndex(of: selection) ?? 0
+        let movingForward = to >= from
+        return (movingForward ? 1 : -1) * (layoutDirection == .leftToRight ? 1 : -1)
+    }
 
     func body(content: Content) -> some View {
         let selected = selection == tab
+        let width = UIScreen.main.bounds.width
+        let slides = !reduceMotion && hasAppeared && isTransitioning
+        let started = arrivedFor == selection
+        let outgoing = slides && !selected && tab == previousSelection
+
+        let offsetX: CGFloat = {
+            if selected { return slides && !started ? width * dir : 0 }
+            if outgoing { return started ? -width * 0.25 * dir : 0 }
+            return 0
+        }()
+
         content
-            .opacity(selected ? 1 : 0)
-            .animation(reduceMotion ? nil : .easeOut(duration: Self.duration), value: selected)
-            // The incoming page renders above the outgoing one.
-            .zIndex(selected ? 1 : 0)
+            .offset(x: offsetX)
+            // Only the incoming page casts an edge shadow, and only while it is moving.
+            .shadow(color: .black.opacity(selected && slides ? 0.14 : 0), radius: 12, x: -4 * dir, y: 0)
+            // Always fully opaque while visible: the selected tab, and the outgoing tab underneath it during the slide.
+            .opacity(selected || outgoing || (reduceMotion && selected) ? 1 : 0)
+            .animation(reduceMotion ? nil : .spring(response: 0.30, dampingFraction: 0.94), value: arrivedFor)
+            .zIndex(selected ? 2 : (outgoing ? 1 : 0))
+            .allowsHitTesting(selected)
             // A hidden tab is not read by VoiceOver.
             .accessibilityHidden(!selected)
+            .onAppear { hasAppeared = true }
+            .onChange(of: selection) { _, new in
+                arrivedFor = new
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(Int(Self.duration * 1000)))
+                    // Still the same destination: the slide is done, so the outgoing tab can go.
+                    if selection == new { previousSelection = new }
+                }
+            }
     }
 }
 

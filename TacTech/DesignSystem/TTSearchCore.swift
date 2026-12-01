@@ -126,6 +126,29 @@ struct TTSearchCopy: Hashable {
         categoryNoun: "focus areas"
     )
 
+    static let mealPlans = TTSearchCopy(
+        pillPlaceholder: "Search meal plans",
+        whatPlaceholder: "Search meal plans",
+        itemsTab: "Plans",
+        categoriesTab: "Goals",
+        popularTab: "Popular",
+        suggestedSection: "Your plans",
+        categoriesSection: "Plan goals",
+        popularSection: "Popular plans",
+        recentSection: "Recent searches",
+        popularNowSection: "Popular now",
+        emptyTitle: "No meal plans found",
+        emptySubtitle: "Try another name or goal.",
+        clearAll: "Clear all",
+        searchButton: "Search",
+        whatTitle: "What",
+        offerTitle: "Featured",
+        bestTitle: "Top plans",
+        recommendTitle: "Recommended",
+        itemNoun: "plans",
+        categoryNoun: "goals"
+    )
+
     static let trainees = TTSearchCopy(
         pillPlaceholder: "Search trainees…",
         whatPlaceholder: "Search athletes",

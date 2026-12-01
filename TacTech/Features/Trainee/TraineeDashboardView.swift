@@ -2,101 +2,35 @@ import AVFoundation
 import PhotosUI
 import SwiftUI
 
-struct TTPhotoMealDraft: Identifiable {
-    let id = UUID()
-    let image: UIImage
-}
-
-/// Shared camera / photo-library → Add photos → Review your meal flow (`TTMealPhotoFlowSheet`) used by both Home and the center + menu.
+/// Home "Add a meal" and the center + menu: ONE sheet (`TTAddFoodSheet`). Scan / Library, Custom food and the photo →
+/// Add photos → Review your meal steps all happen inside it; only the system camera / picker is presented on top.
 struct TTPhotoMealCaptureModifier: ViewModifier {
     @Environment(AppStore.self) private var store
     @Binding var trigger: Int
-    var onNotice: (String) -> Void
+    /// Kept for the existing call sites; the in-sheet flow reports its own errors and "Search" returns to the list.
+    var onNotice: (String) -> Void = { _ in }
     var onSaved: (TTToastMessage) -> Void
-    /// "Search" on the not-found screen (after the sheet closed): open a place to search by name.
     var onSearch: (() -> Void)? = nil
 
-    @State private var showCamera = false
-    @State private var showPhotoLibrary = false
-    @State private var capturedPhoto: UIImage?
-    @State private var libraryItem: PhotosPickerItem?
-    @State private var pendingDraft: TTPhotoMealDraft?
-    @State private var activeDraft: TTPhotoMealDraft?
+    @State private var showAddFood = false
 
     func body(content: Content) -> some View {
         content
             .onChange(of: trigger) { _, newValue in
                 guard newValue > 0 else { return }
-                openCameraOrFallback()
+                showAddFood = true
             }
-            .sheet(isPresented: $showCamera, onDismiss: {
-                if let pending = pendingDraft {
-                    pendingDraft = nil
-                    activeDraft = pending
-                }
-            }) {
-                CameraImagePicker(image: $capturedPhoto)
-                    .ignoresSafeArea()
-            }
-            .photosPicker(isPresented: $showPhotoLibrary, selection: $libraryItem, matching: .images)
-            .onChange(of: capturedPhoto) { _, newValue in
-                guard let image = newValue else { return }
-                capturedPhoto = nil
-                pendingDraft = TTPhotoMealDraft(image: image)
-                if !showCamera {
-                    pendingDraft = nil
-                    activeDraft = TTPhotoMealDraft(image: image)
-                }
-            }
-            .onChange(of: libraryItem) { _, item in
-                guard let item else { return }
-                Task {
-                    defer { libraryItem = nil }
-                    if let data = try? await item.loadTransferable(type: Data.self),
-                       let image = UIImage(data: data) {
-                        activeDraft = TTPhotoMealDraft(image: image)
-                    }
-                }
-            }
-            .sheet(item: $activeDraft) { draft in
-                // The tray fires the light haptic itself; here the Home calories and Today data refresh.
-                TTMealPhotoFlowSheet(image: draft.image, onSaved: { toast in
+            .sheet(isPresented: $showAddFood) {
+                TTAddFoodSheet(onSaved: { toast in
                     onSaved(toast)
                     Task {
                         if let trainee = store.currentTrainee {
                             await store.refreshDay(for: trainee.id, on: Date())
                         }
                     }
-                }, onSearch: onSearch)
+                })
                 .ttModalSheetPresentation(dragIndicator: .hidden)
             }
-    }
-
-    private func openCameraOrFallback() {
-        guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
-            showPhotoLibrary = true
-            return
-        }
-        switch AVCaptureDevice.authorizationStatus(for: .video) {
-        case .authorized:
-            showCamera = true
-        case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .video) { granted in
-                DispatchQueue.main.async {
-                    if granted {
-                        showCamera = true
-                    } else {
-                        onNotice("Camera access is off — choose a photo from your library.")
-                        showPhotoLibrary = true
-                    }
-                }
-            }
-        case .denied, .restricted:
-            onNotice("Camera access is off — choose a photo from your library.")
-            showPhotoLibrary = true
-        @unknown default:
-            showPhotoLibrary = true
-        }
     }
 }
 
@@ -123,7 +57,7 @@ struct TraineeDashboardView: View {
     @State private var summaryLog: WorkoutLog?
     @Bindable private var notificationStore = NotificationStore.shared
 
-    private let canvas = Color(white: 0.98)
+    private let canvas = TTColor.pageCanvas
 
     var body: some View {
         NavigationStack {
@@ -199,7 +133,7 @@ struct TraineeDashboardView: View {
                 TraineeProgressView().ttModalSheetPresentation()
             }
             .sheet(isPresented: $showNutrition) {
-                NutritionView().ttModalSheetPresentation(dragIndicator: .hidden)
+                NutritionView().ttMealLoggedPopup().ttModalSheetPresentation(dragIndicator: .hidden)
             }
             .modifier(TTPhotoMealCaptureModifier(
                 trigger: $mealCaptureTrigger,
@@ -483,7 +417,7 @@ struct TraineeDashboardView: View {
         }
         let target = store.currentTrainee?.dailyCalorieTarget ?? 0
         let subtext = target > 0 ? "of \(target.formatted()) kcal" : "logged today"
-        return .init(id: "calories", title: "Calories", value: "\(caloriesToday)", subtext: subtext) {
+        return .init(id: "calories", title: "Calories", value: caloriesToday.formatted(), subtext: subtext) {
             TTHomeHaptics.light(); showNutrition = true
         }
     }
@@ -859,7 +793,11 @@ struct TodayCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(HomeTheme.card)
         .clipShape(RoundedRectangle(cornerRadius: HomeTheme.cardCorner, style: .continuous))
-        .shadow(color: .black.opacity(0.05), radius: 10, y: 4)
+        .overlay(
+            RoundedRectangle(cornerRadius: HomeTheme.cardCorner, style: .continuous)
+                .strokeBorder(TTColor.ink.opacity(0.06), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.035), radius: 6, y: 2)
     }
 
     // Ready ───────────────────────────────
@@ -1138,7 +1076,11 @@ struct WeekStatsGrid: View {
         .padding(12)
         .background(HomeTheme.card)
         .clipShape(RoundedRectangle(cornerRadius: HomeTheme.cardCorner, style: .continuous))
-        .shadow(color: .black.opacity(0.04), radius: 8, y: 3)
+        .overlay(
+            RoundedRectangle(cornerRadius: HomeTheme.cardCorner, style: .continuous)
+                .strokeBorder(TTColor.ink.opacity(0.06), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.035), radius: 6, y: 2)
     }
 
     var body: some View {
@@ -1204,7 +1146,11 @@ struct NextStepCard: View {
         .frame(maxWidth: .infinity)
         .background(HomeTheme.card)
         .clipShape(RoundedRectangle(cornerRadius: HomeTheme.cardCorner, style: .continuous))
-        .shadow(color: .black.opacity(0.04), radius: 8, y: 3)
+        .overlay(
+            RoundedRectangle(cornerRadius: HomeTheme.cardCorner, style: .continuous)
+                .strokeBorder(TTColor.ink.opacity(0.06), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.035), radius: 6, y: 2)
     }
 }
 
@@ -1258,7 +1204,11 @@ struct CoachRow: View {
             .frame(maxWidth: .infinity)
             .background(HomeTheme.card)
             .clipShape(RoundedRectangle(cornerRadius: HomeTheme.cardCorner, style: .continuous))
-            .shadow(color: .black.opacity(0.04), radius: 8, y: 3)
+            .overlay(
+                RoundedRectangle(cornerRadius: HomeTheme.cardCorner, style: .continuous)
+                    .strokeBorder(TTColor.ink.opacity(0.06), lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(0.035), radius: 6, y: 2)
         }
         .buttonStyle(.plain)
         .disabled(mode == .pending)

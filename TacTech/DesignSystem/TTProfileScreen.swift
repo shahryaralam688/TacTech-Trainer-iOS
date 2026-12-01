@@ -74,7 +74,7 @@ struct TTProfileScreen<Extra: View>: View {
     @State private var photoToast: TTToastMessage?
     @State private var scrollOffset: CGFloat = 0
 
-    private let canvas = Color(red: 245 / 255, green: 245 / 255, blue: 247 / 255)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
     private let charcoal = TTColor.charcoal
     private let avatarSide: CGFloat = 112

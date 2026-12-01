@@ -11,7 +11,7 @@ struct WorkoutOverviewView: View {
     let plan: WorkoutPlan
     @State private var expandedExerciseIds: Set<String> = []
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let charcoal = TTColor.charcoal
 
     private var session: PlanDay? {

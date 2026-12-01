@@ -17,7 +17,7 @@ struct TrainerCoachAnalyticsView: View {
     @State private var toast: TTToastMessage?
     @State private var didResetPeriodForValidation = false
 
-    private let canvas = Color(white: 0.98)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
 
     private enum ChartMetric: String, CaseIterable, Identifiable {
@@ -91,13 +91,11 @@ struct TrainerCoachAnalyticsView: View {
     }
 
     private var periodPicker: some View {
-        Picker("Period", selection: $period) {
-            ForEach(AnalyticsPeriod.allCases) { item in
-                Text(item.label).tag(item)
-            }
-        }
-        .pickerStyle(.segmented)
-        .accessibilityLabel("Analytics period")
+        TTSegmentedPill(
+            items: AnalyticsPeriod.allCases,
+            selection: $period,
+            title: { LocalizedStringKey($0.label) }
+        )
     }
 
     private func boostStrip(_ analytics: CoachAnalyticsResponse) -> some View {

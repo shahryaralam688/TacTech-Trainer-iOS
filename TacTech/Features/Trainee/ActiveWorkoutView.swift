@@ -21,8 +21,9 @@ struct ActiveWorkoutView: View {
     @State private var sessionId: String?
     @State private var sessionError: String?
     @State private var isStartingSession = false
+    @State private var workoutStartedAt = Date()
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
     private let charcoal = TTColor.charcoal
     private let orange = TTColor.actionOrange
@@ -65,7 +66,10 @@ struct ActiveWorkoutView: View {
             headerBackground: TTColor.charcoal,
             topRadius: { _ in TTSheetChrome.pageTopRadius },
             header: { progress in
-                TTDarkPageHeader(title: day?.title ?? plan.title, collapseProgress: progress) { dismiss() }
+                TTDarkPageHeader(title: day?.title ?? plan.title, collapseProgress: progress) {
+                    WatchSessionManager.shared.sendWorkoutState(isActive: false, workoutName: "", startTime: nil)
+                    dismiss()
+                }
             }
         ) {
                 VStack(alignment: .leading, spacing: 14) {
@@ -233,6 +237,7 @@ struct ActiveWorkoutView: View {
                 } else {
                     // Fallback: save a local log when session API was unavailable.
                     guard let trainee = store.currentTrainee else {
+                        WatchSessionManager.shared.sendWorkoutState(isActive: false, workoutName: "", startTime: nil)
                         showComplete = false
                         dismiss()
                         return
@@ -252,10 +257,35 @@ struct ActiveWorkoutView: View {
                         )
                     )
                 }
+                WatchSessionManager.shared.sendWorkoutState(isActive: false, workoutName: "", startTime: nil)
                 showComplete = false
                 dismiss()
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .watchWorkoutCommand)) { note in
+            guard !showGuided,
+                  let cmd = note.object as? WatchWorkoutCommand,
+                  cmd == .endWorkout else { return }
+            WatchSessionManager.shared.sendWorkoutState(isActive: false, workoutName: "", startTime: nil)
+            dismiss()
+        }
+    }
+
+    private func syncWatchOverviewState() {
+        let activeItem = exercises.indices.contains(activeExerciseIndex) ? exercises[activeExerciseIndex] : exercises.first
+        let exName = activeItem.flatMap { store.exercise(id: $0.exerciseId)?.name } ?? (day?.title ?? plan.title)
+        let firstSet = activeItem?.workingSets.first
+        let totalSets = max(1, activeItem?.workingSets.count ?? 1)
+        let setLabel = firstSet.map { "Set 1 of \(totalSets) · \($0.reps) reps" } ?? ""
+        WatchSessionManager.shared.sendLiveWorkoutState(
+            isActive: true,
+            workoutName: day?.title ?? plan.title,
+            startTime: workoutStartedAt,
+            currentExercise: exName,
+            currentSetLabel: setLabel,
+            isResting: false,
+            restEndTime: nil
+        )
     }
 
     /// Starts a fresh session or resumes the active one if it belongs to this plan/day.
@@ -268,6 +298,8 @@ struct ActiveWorkoutView: View {
         if let existing = store.activeWorkoutSession, existing.planId == plan.id {
             logs = existing.sets
             sessionId = existing.id
+            workoutStartedAt = Date()
+            syncWatchOverviewState()
             return
         }
 
@@ -276,6 +308,8 @@ struct ActiveWorkoutView: View {
         if let existing = store.activeWorkoutSession, existing.planId == plan.id {
             logs = existing.sets
             sessionId = existing.id
+            workoutStartedAt = Date()
+            syncWatchOverviewState()
             return
         }
 
@@ -283,6 +317,8 @@ struct ActiveWorkoutView: View {
         do {
             let session = try await store.startWorkoutSession(planId: plan.id, dayId: day?.id)
             sessionId = session.id
+            workoutStartedAt = Date()
+            syncWatchOverviewState()
         } catch {
             sessionError = error.localizedDescription
         }
@@ -357,6 +393,7 @@ struct GuidedWorkoutFlow: View {
     /// Real timing: when the current set began, when the current rest began, and rest accumulated so far.
     @State private var setStartedAt: Date?
     @State private var restStartedAt: Date?
+    @State private var workoutStartedAt = Date()
     @State private var restingAfter: (exerciseId: String, setNumber: Int)?
     @State private var totalRestSeconds = 0
     @State private var elapsed = 0
@@ -520,6 +557,7 @@ struct GuidedWorkoutFlow: View {
             restStartedAt = Date()
             withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { phase = .rest }
             restSeconds = max(0, currentItem?.restSeconds ?? 90)
+            syncWatchLiveState()
         }
     }
 
@@ -547,6 +585,70 @@ struct GuidedWorkoutFlow: View {
             }
             phase = .exercise
         }
+        syncWatchLiveState()
+    }
+
+    private func syncWatchLiveState() {
+        let isRestingNow = phase == .rest
+        let exerciseName: String = if isRestingNow {
+            upNextExercise?.name ?? currentExercise?.name ?? planTitle
+        } else {
+            currentExercise?.name ?? planTitle
+        }
+        let setLabel: String = {
+            if isRestingNow {
+                if let next = upNextSet {
+                    let nextNum = isLastSet ? 1 : setIndex + 2
+                    let nextTotal = isLastSet
+                        ? max(1, exercises.indices.contains(exerciseIndex + 1) ? exercises[exerciseIndex + 1].workingSets.count : 1)
+                        : max(1, totalSets)
+                    return "Set \(nextNum) of \(nextTotal) · \(next.reps) reps"
+                }
+                return ""
+            }
+            if let set = currentSet {
+                return "Set \(setIndex + 1) of \(max(1, totalSets)) · \(set.reps) reps"
+            }
+            return ""
+        }()
+        let restEnd = isRestingNow ? Date().addingTimeInterval(TimeInterval(max(0, restSeconds))) : nil
+        let targetExercise = isRestingNow ? (upNextExercise ?? currentExercise) : currentExercise
+        let targetSet = isRestingNow ? upNextSet : currentSet
+        let repsValue = targetSet?.reps ?? 0
+        let rawWeight = targetSet?.weightKg ?? 0
+        let weightValue: Double = {
+            guard rawWeight > 0 else { return 0 }
+            if let ex = targetExercise, isCardioOrConditioning(ex) { return 0 }
+            return rawWeight
+        }()
+        let activeSetNumber = setIndex + 1
+        let activeTotalSets = max(1, totalSets)
+        let restTotal = max(restSeconds, currentItem?.restSeconds ?? 60)
+        let ctaText: String = {
+            if !isLastSet {
+                return "Complete Set \(activeSetNumber)"
+            } else if !isLastExercise {
+                return "Next Exercise"
+            } else {
+                return "Finish Workout"
+            }
+        }()
+        WatchSessionManager.shared.sendLiveWorkoutState(
+            isActive: true,
+            workoutName: planTitle,
+            startTime: workoutStartedAt,
+            currentExercise: exerciseName,
+            currentSetLabel: setLabel,
+            isResting: isRestingNow,
+            restEndTime: restEnd,
+            reps: repsValue,
+            weightKg: weightValue,
+            setNumber: activeSetNumber,
+            totalSets: activeTotalSets,
+            overallProgress: overallProgress,
+            restTotalSeconds: restTotal,
+            ctaLabel: ctaText
+        )
     }
     var body: some View {
         ZStack {
@@ -594,13 +696,13 @@ struct GuidedWorkoutFlow: View {
                 // Overall progress bar
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.12)).frame(height: 3)
-                        Capsule().fill(orange)
-                            .frame(width: geo.size.width * overallProgress, height: 3)
+                        Capsule().fill(Color.white.opacity(0.16)).frame(height: 4)
+                        Capsule().fill(TTColor.actionOrange)
+                            .frame(width: geo.size.width * overallProgress, height: 4)
                             .animation(.easeInOut(duration: 0.5), value: overallProgress)
                     }
                 }
-                .frame(height: 3)
+                .frame(height: 4)
                 .padding(.horizontal, TTSpace.screen)
                 .padding(.bottom, 16)
 
@@ -626,7 +728,33 @@ struct GuidedWorkoutFlow: View {
         }
         .ttHideSystemNavigationBar()
         .sensoryFeedback(.success, trigger: logs.count)
-        .onAppear { timerRunning = true; if setStartedAt == nil { setStartedAt = Date() } }
+        .onAppear {
+            timerRunning = true
+            if setStartedAt == nil { setStartedAt = Date() }
+            syncWatchLiveState()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .watchWorkoutCommand)) { note in
+            guard let cmd = note.object as? WatchWorkoutCommand else { return }
+            switch cmd {
+            case .completeSet:
+                if phase == .exercise, !isSavingSet {
+                    logSet()
+                }
+            case .skipRest:
+                if phase == .rest {
+                    advanceAfterRest()
+                }
+            case .endWorkout:
+                finishRestTiming()
+                WatchSessionManager.shared.sendWorkoutState(isActive: false, workoutName: "", startTime: nil)
+                if !logs.isEmpty {
+                    onFinish(elapsed, totalRestSeconds)
+                }
+                dismiss()
+            case .startWorkout:
+                break
+            }
+        }
         .onReceive(timer) { _ in
             if timerRunning { elapsed += 1 }
             if restSeconds > 0 {
@@ -636,7 +764,10 @@ struct GuidedWorkoutFlow: View {
         }
         // C3: exit confirmation — timer, rest countdown and progress are not reset on Cancel
         .confirmationDialog("Leave workout?", isPresented: $showExitConfirm, titleVisibility: .visible) {
-            Button("Leave workout", role: .destructive) { dismiss() }
+            Button("Leave workout", role: .destructive) {
+                WatchSessionManager.shared.sendWorkoutState(isActive: false, workoutName: "", startTime: nil)
+                dismiss()
+            }
             Button("Stay in workout", role: .cancel) {}
         } message: {
             Text("Sets you've completed are saved. Your timer will reset if you return.")
@@ -681,7 +812,7 @@ struct GuidedWorkoutFlow: View {
                         .font(TTFont.workSans(18, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.5))
 
-                    if let kg = set.weightKg {
+                    if let kg = set.weightKg, kg > 0, !isCardioOrConditioning(exercise) {
                         Text("\(kg.cleanKg) kg")
                             .font(TTFont.workSans(24, weight: .bold))
                             .foregroundStyle(orange)
@@ -705,10 +836,18 @@ struct GuidedWorkoutFlow: View {
                 VStack(spacing: 12) {
                     Button { logSet() } label: {
                         ZStack {
-                            Text("Done")
-                                .font(TTFont.workSans(20, weight: .bold))
-                                .foregroundStyle(.white)
-                                .opacity(isSavingSet ? 0 : 1)
+                            Group {
+                                if !isLastSet {
+                                    Text("Complete Set \(setIndex + 1)")
+                                } else if !isLastExercise {
+                                    Text("Next Exercise")
+                                } else {
+                                    Text("Finish Workout")
+                                }
+                            }
+                            .font(TTFont.workSans(20, weight: .bold))
+                            .foregroundStyle(.white)
+                            .opacity(isSavingSet ? 0 : 1)
                             if isSavingSet {
                                 ProgressView().tint(.white)
                             }
@@ -769,7 +908,10 @@ struct GuidedWorkoutFlow: View {
                     Text(isLastSet ? nextEx.name : nextEx.name)
                         .font(TTFont.workSans(18, weight: .bold))
                         .foregroundStyle(.white.opacity(0.75))
-                    Text("Set \(isLastSet ? 1 : setIndex + 2) · \(nextSet.reps) reps\(nextSet.weightKg.map { " · \($0.cleanKg) kg" } ?? "")")
+                    let nextWeightSuffix = (!isCardioOrConditioning(nextEx) && (nextSet.weightKg ?? 0) > 0)
+                        ? (nextSet.weightKg.map { " · \($0.cleanKg) kg" } ?? "")
+                        : ""
+                    Text("Set \(isLastSet ? 1 : setIndex + 2) · \(nextSet.reps) reps\(nextWeightSuffix)")
                         .font(TTFont.caption(13))
                         .foregroundStyle(.white.opacity(0.4))
                 }
@@ -790,6 +932,12 @@ struct GuidedWorkoutFlow: View {
             .padding(.horizontal, TTSpace.screen)
             .padding(.bottom, 48)
         }
+    }
+
+    private func isCardioOrConditioning(_ exercise: Exercise) -> Bool {
+        let haystack = "\(exercise.name) \(exercise.muscleGroup) \(exercise.equipment)".lowercased()
+        let keywords = ["cardio", "conditioning", "bike", "treadmill", "walk", "run", "sprint", "elliptical", "rower", "rowing", "jump rope", "cycling", "jog", "stair"]
+        return keywords.contains { haystack.contains($0) }
     }
 
     private func label(_ text: String) -> some View {

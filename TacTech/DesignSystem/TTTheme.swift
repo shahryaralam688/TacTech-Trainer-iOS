@@ -30,8 +30,8 @@ enum TTColor {
     static let headerWell = Color(white: 0.22)
     /// The one dark-header colour (TTDarkPageHeader, Nutrition header, collapsing header screens).
     static let charcoal = Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255)
-    /// Light page canvas behind cards.
-    static let pageCanvas = Color(white: 0.98)
+    /// Light page canvas behind cards (#F2F2F7, Apple systemGroupedBackground).
+    static let pageCanvas = Color(red: 242 / 255, green: 242 / 255, blue: 247 / 255)
     /// Subtle card fill on a light page.
     static let subtleCard = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
 

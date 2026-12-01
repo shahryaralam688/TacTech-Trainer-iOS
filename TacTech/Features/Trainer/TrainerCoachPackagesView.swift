@@ -16,7 +16,7 @@ struct TrainerCoachPackagesView: View {
     @State private var archiveTarget: CoachPackage?
     @State private var isArchiving = false
 
-    private let canvas = Color(white: 0.98)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
 
     private var isTrainer: Bool {
@@ -381,7 +381,7 @@ private struct CoachPackageEditorSheet: View {
     @State private var toast: TTToastMessage?
     @State private var validationHint: String?
 
-    private let canvas = Color(white: 0.98)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
     private let periods = ["one_time", "week", "month", "year", "custom"]
     private let deliveries = ["online", "in_person", "hybrid"]
@@ -396,13 +396,10 @@ private struct CoachPackageEditorSheet: View {
                 subtitle: "Display price only — no checkout",
                 background: .white
             ) {
-                Button("Close") {
+                TTSheetCloseButton {
                     onFinished(nil)
                     dismiss()
                 }
-                .font(TTFont.heading(14))
-                .foregroundStyle(TTColor.inkMuted)
-                .frame(width: TTModalSheetChrome.controlSize, height: TTModalSheetChrome.controlSize)
             }
 
             ScrollView(showsIndicators: false) {
@@ -519,12 +516,11 @@ private struct CoachPackageEditorSheet: View {
             Text(title)
                 .font(TTFont.caption(12))
                 .foregroundStyle(TTColor.inkMuted)
-            Picker(title, selection: selection) {
-                ForEach(options, id: \.self) { option in
-                    Text(label(option)).tag(option)
-                }
-            }
-            .pickerStyle(.segmented)
+            TTSegmentedPill(
+                items: options,
+                selection: selection,
+                title: { LocalizedStringKey(label($0)) }
+            )
         }
     }
 

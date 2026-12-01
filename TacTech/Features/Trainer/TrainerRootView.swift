@@ -65,7 +65,7 @@ struct TrainerRootView: View {
                                 }
                         }
                         if isMounted(.plans) {
-                            WorkoutPlansView()
+                            TrainerPlansHubView()
                                 .ttTabFade(tab: .plans, selection: tab, order: [.dashboard, .plans, .chat, .profile])
                                 .allowsHitTesting(tab == .plans)
                                 .transformPreference(TTRootTabBarVisibleKey.self) { visible in

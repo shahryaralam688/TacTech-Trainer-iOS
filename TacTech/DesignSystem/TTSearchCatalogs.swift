@@ -110,6 +110,46 @@ extension TTSearchCatalog {
         )
     }
 
+    /// Meal plans: searchable by title, goal and the numbers the list endpoint returns (kcal, slot count).
+    static func mealPlans(plans: [MealPlanSummary], trainerId: String) -> TTSearchCatalog {
+        func item(_ plan: MealPlanSummary, icon: SandowIcon = .apple) -> TTSearchItem {
+            var meta: [String] = []
+            if let kcal = plan.targetKcal, kcal > 0 { meta.append("\(kcal) kcal") }
+            return TTSearchItem(
+                id: plan.id,
+                title: plan.title,
+                subtitle: plan.goal.title,
+                categoryId: plan.goalTag,
+                categoryName: plan.goal.title,
+                meta: meta.first,
+                tags: [plan.goal.title, plan.goalTag] + (plan.slotCount.map { ["\($0) slots"] } ?? []),
+                icon: icon,
+                tint: TTColor.actionOrange
+            )
+        }
+        let items = plans.map { item($0) }
+        let groups = Dictionary(grouping: plans, by: \.goalTag)
+        let categories: [TTSearchCategory] = MealGoalTag.allCases.compactMap { goal in
+            guard let count = groups[goal.rawValue]?.count, count > 0 else { return nil }
+            return TTSearchCategory(id: goal.rawValue, name: goal.title, count: count, icon: .folder, tint: TTColor.actionOrange)
+        }
+        let byKcal = Array(plans.sorted { ($0.targetKcal ?? 0) > ($1.targetKcal ?? 0) }.prefix(5))
+        let offer: TTSearchOffer? = plans.isEmpty
+            ? TTSearchOffer(id: "create-plan", title: "Build your first meal plan", subtitle: "Meals, supplements and water in one daily plan.", cta: "Create", icon: .plus)
+            : TTSearchOffer(id: "featured-plan", title: plans[0].title, subtitle: plans[0].goal.title, cta: "Open", icon: .gift)
+        return TTSearchCatalog(
+            scopeId: "mealplans.\(trainerId)",
+            items: items,
+            categories: categories,
+            suggestedItems: Array(items.prefix(5)),
+            popularItems: byKcal.map { item($0, icon: .fire1) },
+            offer: offer,
+            bestSell: byKcal.map { item($0, icon: .trophy1) },
+            recommendations: Array(items.prefix(3)),
+            copy: .mealPlans
+        )
+    }
+
     static func trainees(
         trainees: [TraineeProfile],
         names: [String: String],

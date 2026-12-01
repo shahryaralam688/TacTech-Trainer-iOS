@@ -46,7 +46,7 @@ struct CoachDetailView: View {
     @State private var isInquiring = false
     @State private var expandedPackageIDs: Set<String> = []
 
-    private let canvas = Color(white: 0.98)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
     private let reportPresets = ["Spam or fake", "Offensive language", "Irrelevant", "Other"]
 

@@ -173,7 +173,7 @@ struct HumanPeerChatView: View {
 
     var body: some View {
         ZStack {
-            Color(white: 0.98).ignoresSafeArea()
+            TTColor.pageCanvas.ignoresSafeArea()
             if let peer = selectedPeer {
                 threadColumn(peer)
             } else if preferredPeerUserId != nil || preferredThreadId != nil {
@@ -426,7 +426,7 @@ struct HumanPeerChatView: View {
     /// Tab layout: AI Coach pinned on top, then everyone you can message.
     private var embeddedInbox: some View {
         TTCollapsingHeaderScreen(
-            sheetFill: Color(white: 0.97),
+            sheetFill: TTColor.pageCanvas,
             headerBackground: TTColor.charcoal,
             topRadius: { _ in TTSheetChrome.pageTopRadius },
             header: { progress in

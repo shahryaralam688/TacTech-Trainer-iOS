@@ -16,7 +16,7 @@ struct NotificationsInboxView: View {
     /// Set only by the inbox LOAD (never by a delete), so a failed delete never shows "couldn't load".
     @State private var loadFailed = false
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let orange = TTColor.actionOrange
 
     var body: some View {

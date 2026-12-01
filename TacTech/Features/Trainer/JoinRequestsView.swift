@@ -13,7 +13,7 @@ struct JoinRequestsView: View {
     @State private var didLoad = false
     @State private var loadFailed = false
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
 
     private var pending: [JoinRequestDTO] {

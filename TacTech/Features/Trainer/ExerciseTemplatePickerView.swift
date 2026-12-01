@@ -11,7 +11,7 @@ struct ExerciseTemplatePickerView: View {
     @State private var saveAsTemplate = true
     @State private var templateName = "My template"
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
     private let orange = TTColor.actionOrange
 
@@ -215,7 +215,7 @@ struct ExerciseTemplateCustomizeView: View {
     @Environment(\.dismiss) private var dismiss
     @FocusState private var nameFocused: Bool
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
     private let orange = TTColor.actionOrange
 

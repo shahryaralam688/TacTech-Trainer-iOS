@@ -554,6 +554,8 @@ struct TTCollapsingHeaderScreen<Header: View, Content: View>: View {
             model: model, travel: travel, enabled: !reduceMotion,
             legacyMaxOffset: legacyMaxOffset
         ))
+        // Children (e.g. a pinned segmented control) read the live 0…1 progress through `TTHeaderCollapseReader`.
+        .environment(\.ttHeaderCollapseModel, model)
 
         if let onRefresh {
             base.refreshable { await onRefresh() }
@@ -722,4 +724,40 @@ private struct TTCollapseObserver: ViewModifier {
         )
     }
     .background(Color.black)
+}
+
+// MARK: - Header collapse progress for content (continuous 0…1, both directions)
+
+private struct TTHeaderCollapseModelKey: EnvironmentKey {
+    static let defaultValue: TTHeaderCollapseState? = nil
+}
+
+extension EnvironmentValues {
+    /// The enclosing `TTCollapsingHeaderScreen`'s collapse state (nil outside one).
+    var ttHeaderCollapseModel: TTHeaderCollapseState? {
+        get { self[TTHeaderCollapseModelKey.self] }
+        set { self[TTHeaderCollapseModelKey.self] = newValue }
+    }
+}
+
+/// Gives its content the header's collapse progress: 0 at rest, 1 fully collapsed, back to 0 on scroll up.
+/// Only this small view observes the progress, so the screen's content is NOT rebuilt on every scroll tick
+/// (which is why this is a reader and not a plain environment number).
+struct TTHeaderCollapseReader<Content: View>: View {
+    @Environment(\.ttHeaderCollapseModel) private var model
+    @ViewBuilder var content: (_ progress: CGFloat) -> Content
+
+    var body: some View {
+        if let model {
+            Observing(model: model, content: content)
+        } else {
+            content(0)
+        }
+    }
+
+    private struct Observing: View {
+        @ObservedObject var model: TTHeaderCollapseState
+        let content: (_ progress: CGFloat) -> Content
+        var body: some View { content(model.progress) }
+    }
 }

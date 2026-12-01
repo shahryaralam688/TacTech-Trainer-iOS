@@ -16,7 +16,7 @@ struct TrainerBoostStoreView: View {
     @State private var showStatusActions = false
     @State private var showAnalytics = false
 
-    private let canvas = Color(white: 0.98)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
 
     private var usdProducts: [BillingProduct] {

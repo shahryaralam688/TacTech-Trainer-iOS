@@ -191,7 +191,7 @@ struct TTSearchEntryPill: View {
     @Environment(\.ttSearchFrameBox) private var frameBox
 
     enum Style {
-        case light, onDark
+        case light, onCanvas, onDark
     }
 
     var body: some View {
@@ -222,6 +222,12 @@ struct TTSearchEntryPill: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(background)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                if style == .onCanvas {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(TTColor.ink.opacity(0.07), lineWidth: 1)
+                }
+            }
             .matchedGeometryEffect(id: matchedID, in: namespace)
         }
         .buttonStyle(TTSearchPressStyle(scale: 0.99))
@@ -232,27 +238,28 @@ struct TTSearchEntryPill: View {
     private var background: Color {
         switch style {
         case .light: Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
+        case .onCanvas: TTColor.surface
         case .onDark: Color.white.opacity(0.12)
         }
     }
 
     private var iconColor: Color {
         switch style {
-        case .light: TTColor.inkMuted
+        case .light, .onCanvas: TTColor.inkMuted
         case .onDark: Color.white.opacity(0.55)
         }
     }
 
     private var placeholderColor: Color {
         switch style {
-        case .light: TTColor.inkMuted
+        case .light, .onCanvas: TTColor.inkMuted
         case .onDark: Color.white.opacity(0.45)
         }
     }
 
     private var textColor: Color {
         switch style {
-        case .light: TTColor.ink
+        case .light, .onCanvas: TTColor.ink
         case .onDark: .white
         }
     }
@@ -303,7 +310,7 @@ struct TTSearchOverlay: View {
 
     private let cardRadius: CGFloat = 26
     private let cardFill = Color.white
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
 
     init(
         catalog: TTSearchCatalog,

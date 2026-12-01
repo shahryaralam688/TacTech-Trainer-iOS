@@ -676,7 +676,7 @@ private struct TTDropPickerSheet<Value: Hashable>: View {
             .padding(.horizontal, TTModalSheetChrome.horizontalPadding)
             .padding(.bottom, TTModalSheetChrome.contentBottomPadding)
         }
-        .background(Color(white: 0.97).ignoresSafeArea())
+        .background(TTColor.pageCanvas.ignoresSafeArea())
         .ttHideSystemNavigationBar()
     }
 }
@@ -1740,14 +1740,67 @@ struct TTMealDetailSheet: View {
                             .font(TTFont.workSans(14, weight: .semibold))
                             .foregroundStyle(TTColor.inkMuted)
                     }
+
+                    // Read-only breakdown for meals saved from the Meal Tray.
+                    if let items = meal.items, !items.isEmpty {
+                        itemsCard(items)
+                    }
                 }
                 .padding(.horizontal, TTSpace.screen)
                 .padding(.top, 8)
                 .padding(.bottom, 32)
             }
         }
-        .background(Color(white: 0.97).ignoresSafeArea())
+        .background(TTColor.pageCanvas.ignoresSafeArea())
         .ttHideSystemNavigationBar()
+    }
+
+    private func itemsCard(_ items: [AnalyzedMealItem]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Items")
+                .font(TTFont.workSans(14, weight: .semibold))
+                .foregroundStyle(TTColor.ink)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.bottom, 8)
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                if index > 0 { Divider() }
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: (item.name ?? "").isEmpty ? String(localized: "Food") : (item.name ?? ""))
+                            .font(TTFont.workSans(15, weight: .medium))
+                            .foregroundStyle(TTColor.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let subtitle = itemSubtitle(item) {
+                            Text(verbatim: subtitle)
+                                .font(TTFont.caption(12))
+                                .foregroundStyle(TTColor.inkMuted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    Text(verbatim: "\(Int((item.calories ?? 0).rounded())) kcal")
+                        .font(TTFont.workSans(14, weight: .semibold))
+                        .foregroundStyle(TTColor.ink)
+                        .monospacedDigit()
+                }
+                .padding(.vertical, 10)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    /// "Regular · Less oil", or the weight when there is no label.
+    private func itemSubtitle(_ item: AnalyzedMealItem) -> String? {
+        let parts = [item.portionLabel, item.modifierLabel]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        if !parts.isEmpty { return parts.joined(separator: " · ") }
+        guard let grams = item.grams, grams > 0 else { return nil }
+        return item.category == "drink" ? "\(Int(grams.rounded())) ml" : "~\(Int(grams.rounded())) g"
     }
 
     private func chip(_ text: Text, tint: Color) -> some View {
@@ -1810,5 +1863,253 @@ struct CameraImagePicker: UIViewControllerRepresentable {
             parent.image = info[.originalImage] as? UIImage
             parent.dismiss()
         }
+    }
+}
+
+// MARK: - Meal logged popup (friendly, centered, auto-dismissing)
+
+struct TTMealFeedbackData: Equatable, Identifiable {
+    let id = UUID()
+    var mealName: String
+    var addedKcal: Int
+    var eatenTodayKcal: Int
+    var goalKcal: Int
+    var isPlanned: Bool
+    var plannedTimeText: String?
+
+    /// "+420 kcal logged" / "Planned · +420 kcal" (a food without calories: "<name> logged").
+    var headline: String {
+        if addedKcal <= 0 { return String(format: String(localized: "%@ logged"), mealName) }
+        return isPlanned
+            ? String(format: String(localized: "Planned · +%lld kcal"), addedKcal)
+            : String(format: String(localized: "+%lld kcal logged"), addedKcal)
+    }
+
+    /// One human line, based on the daily goal.
+    var message: String {
+        if isPlanned {
+            return String(format: String(localized: "Scheduled for %@ · You're all set."), plannedTimeText ?? "")
+        }
+        guard goalKcal > 0 else { return String(localized: "Saved to today's log.") }
+        let remaining = goalKcal - eatenTodayKcal
+        if remaining < 0 { return String(format: String(localized: "%lld kcal over goal — no stress, stay balanced."), -remaining) }
+        if remaining <= 50 { return String(localized: "Daily goal hit! Great job today.") }
+        return String(format: String(localized: "Nice! %lld kcal left today."), remaining)
+    }
+
+    var progress: Double {
+        guard !isPlanned, goalKcal > 0 else { return 0 }
+        return min(1, max(0, Double(eatenTodayKcal) / Double(goalKcal)))
+    }
+}
+
+struct TTMealLoggedPopup: View {
+    let data: TTMealFeedbackData
+    let onDismiss: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+    @State private var barValue: Double = 0
+    @State private var dismissTask: Task<Void, Never>?
+
+    private var accent: Color { data.isPlanned ? TTColor.actionOrange : TTColor.success }
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(shown ? 0.22 : 0)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture { dismiss() }
+
+            VStack(spacing: 10) {
+                Image(systemName: data.isPlanned ? "clock.fill" : "checkmark.circle.fill")
+                    .font(.system(size: 44, weight: .semibold))
+                    .foregroundStyle(accent)
+                    .symbolEffect(.bounce, value: shown)
+                    .accessibilityHidden(true)
+                Text(verbatim: data.headline)
+                    .font(TTFont.workSans(22, weight: .bold))
+                    .foregroundStyle(TTColor.ink)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.8)
+                if data.addedKcal > 0 {
+                    Text(verbatim: data.mealName)
+                        .font(TTFont.workSans(13, weight: .medium))
+                        .foregroundStyle(TTColor.inkMuted)
+                        .lineLimit(1)
+                }
+                Text(verbatim: data.message)
+                    .font(TTFont.body(15))
+                    .foregroundStyle(TTColor.ink.opacity(0.8))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !data.isPlanned, data.goalKcal > 0 {
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.black.opacity(0.08))
+                        GeometryReader { geo in
+                            Capsule().fill(accent).frame(width: geo.size.width * barValue)
+                        }
+                    }
+                    .frame(height: 6)
+                    .padding(.top, 4)
+                    .accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, 22).padding(.vertical, 24)
+            .frame(maxWidth: 300)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .shadow(color: .black.opacity(0.18), radius: 24, y: 10)
+            .scaleEffect(reduceMotion ? 1 : (shown ? 1 : 0.88))
+            .opacity(shown ? 1 : 0)
+            .padding(.horizontal, 24)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Dismiss")
+            .accessibilityAction { dismiss() }
+        }
+        .onAppear {
+            let appear: Animation = reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.42, dampingFraction: 0.74)
+            withAnimation(appear) { shown = true }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.7).delay(0.15)) { barValue = data.progress }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            UIAccessibility.post(notification: .announcement, argument: "\(data.headline). \(data.message)")
+            dismissTask?.cancel()
+            dismissTask = Task {
+                try? await Task.sleep(for: .seconds(2.2))
+                guard !Task.isCancelled else { return }
+                dismiss()
+            }
+        }
+        .onDisappear { dismissTask?.cancel() }
+    }
+
+    private func dismiss() {
+        dismissTask?.cancel()
+        withAnimation(.easeOut(duration: 0.18)) { shown = false }
+        Task {
+            try? await Task.sleep(for: .milliseconds(180))
+            onDismiss()
+        }
+    }
+}
+
+/// Shows the popup above this screen whenever a meal has just been saved (`AppStore.mealFeedback`).
+private struct TTMealLoggedPopupModifier: ViewModifier {
+    @Environment(AppStore.self) private var store
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if let data = store.mealFeedback {
+                TTMealLoggedPopup(data: data) {
+                    if store.mealFeedback?.id == data.id { store.mealFeedback = nil }
+                }
+                .id(data.id)
+                .zIndex(100)
+            }
+        }
+    }
+}
+
+extension View {
+    func ttMealLoggedPopup() -> some View { modifier(TTMealLoggedPopupModifier()) }
+}
+
+// MARK: - Collapsing segmented pill (Today | Plan | Progress style)
+
+/// A TacTech segmented control that is comfortably large at rest and shrinks as `collapse` goes 0 → 1 (scroll-driven).
+/// The active segment is a white pill that slides between segments (`matchedGeometryEffect`).
+struct TTSegmentedPill<Item: Hashable>: View {
+    let items: [Item]
+    @Binding var selection: Item
+    let title: (Item) -> LocalizedStringKey
+    /// 0 = expanded (48 pt), 1 = compact (34 pt).
+    var collapse: CGFloat = 0
+
+    @Namespace private var pillNS
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var p: CGFloat { min(1, max(0, collapse)) }
+    private var expand: CGFloat { 1 - p }
+
+    var body: some View {
+        let inner = 3 + expand            // 4 → 3
+        let outerRadius = 12 + 4 * expand // 16 → 12
+        HStack(spacing: 0) {
+            ForEach(items, id: \.self) { item in
+                let selected = item == selection
+                Button {
+                    guard !selected else { return }
+                    selection = item
+                } label: {
+                    Text(title(item))
+                        .font(TTFont.workSans(13 + 2 * expand, weight: selected ? .semibold : .medium))
+                        .foregroundStyle(selected ? TTColor.ink : TTColor.inkMuted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: max(8, outerRadius - inner), style: .continuous)
+                                    .fill(TTColor.surface)
+                                    .shadow(color: Color.black.opacity(0.08), radius: 4, y: 1.5)
+                                    .matchedGeometryEffect(id: "ttSegmentedPill", in: pillNS)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(inner)
+        .frame(height: 34 + 14 * expand)
+        .background(Color(white: 0.92))
+        .clipShape(RoundedRectangle(cornerRadius: outerRadius, style: .continuous))
+        .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85), value: selection)
+    }
+}
+
+// MARK: - Sheet controls (one look for every sheet)
+
+/// The leading "‹" of a sheet step: a 38 pt soft circle inside a 44 pt tap target.
+struct TTSheetBackButton: View {
+    var accessibilityLabel: LocalizedStringKey = "Back"
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "chevron.left")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(TTColor.ink)
+                .frame(width: 38, height: 38)
+                .background(Color(white: 0.94))
+                .clipShape(Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityLabel)
+    }
+}
+
+/// The "✕" that dismisses a read-only / picker / preview sheet (create and edit forms keep Cancel + Save).
+struct TTSheetCloseButton: View {
+    var accessibilityLabel: LocalizedStringKey = "Close"
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(TTColor.ink)
+                .frame(width: 38, height: 38)
+                .background(Color(white: 0.94))
+                .clipShape(Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityLabel)
     }
 }

@@ -183,6 +183,54 @@ extension AppStore {
         activeWorkoutSession = nil
     }
 
+    /// Persists a completed standalone Apple Watch workout through the existing session/set/complete backend pipeline.
+    /// Marks `log.sessionId` as processed only after the backend confirms completion so offline retries never lose data.
+    func syncCompletedWatchWorkout(_ log: WatchCompletedWorkoutLog) async {
+        guard !WatchSessionManager.shared.isCompletedSessionProcessed(log.sessionId) else { return }
+        guard session != nil, !log.planId.isEmpty, !log.sets.isEmpty else { return }
+
+        do {
+            let serverSessionId: String
+            if let existing = try? await api.activeSessionThrowing(), existing.planId == log.planId {
+                serverSessionId = existing.id
+            } else {
+                let started = try await api.startSession(
+                    WorkoutSessionBody(planId: log.planId, dayId: log.dayId.isEmpty ? nil : log.dayId)
+                )
+                serverSessionId = started.id
+            }
+
+            for set in log.sets {
+                let body = SessionSetBody(
+                    exerciseId: set.exerciseId,
+                    setNumber: set.setNumber,
+                    reps: set.reps,
+                    weightKg: set.weightKg,
+                    durationSeconds: set.activeSeconds > 0 ? set.activeSeconds : nil,
+                    restSeconds: set.restSeconds > 0 ? set.restSeconds : nil
+                )
+                _ = try await api.logSessionSet(sessionId: serverSessionId, body)
+            }
+
+            let totalRest = log.sets.reduce(0) { $0 + max(0, $1.restSeconds) }
+            let durationMinutes = max(1, Int((Double(log.durationSeconds) / 60.0).rounded()))
+            try await completeWorkoutSession(
+                sessionId: serverSessionId,
+                durationMinutes: durationMinutes,
+                durationSeconds: log.durationSeconds > 0 ? log.durationSeconds : nil,
+                totalRestSeconds: totalRest > 0 ? totalRest : nil
+            )
+
+            WatchSessionManager.shared.markCompletedSessionProcessed(log.sessionId)
+            scheduleCoachMemorySync(force: true)
+        } catch {
+            // Leave sessionId unmarked so WatchConnectivity / next sync can retry safely.
+            #if DEBUG
+            print("[WatchSync] Failed to persist Watch workout \(log.sessionId): \(error)")
+            #endif
+        }
+    }
+
     func saveWorkoutLog(_ log: WorkoutLog) async throws {
         let created = try await api.createWorkoutLog(
             WorkoutLogBody(

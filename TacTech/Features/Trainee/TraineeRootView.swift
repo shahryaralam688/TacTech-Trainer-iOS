@@ -20,8 +20,15 @@ struct TraineeRootView: View {
         let threadId: String?
     }
 
+    private struct WatchWorkoutLaunch: Identifiable {
+        let id = UUID()
+        let plan: WorkoutPlan
+        let day: PlanDay
+    }
+
     @State private var showFindCoaches = false
     @State private var humanChatRoute: HumanChatRoute?
+    @State private var watchWorkoutLaunch: WatchWorkoutLaunch?
     @State private var showProfileSheet = false   // Profile moved off the tab bar → opened as a sheet
     @State private var rootTabBarVisible = true
     @State private var relationshipToast: TTToastMessage?
@@ -184,6 +191,105 @@ struct TraineeRootView: View {
             TraineeProfileView(showsBack: true)
                 .ttModalSheetPresentation(dragIndicator: .hidden)
         }
+        .fullScreenCover(item: $watchWorkoutLaunch) { launch in
+            NavigationStack {
+                ActiveWorkoutView(plan: launch.plan, day: launch.day, autoStart: true)
+            }
+        }
+        .task(id: watchPreviewSyncKey) {
+            syncTodayWorkoutPreviewToWatch()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .watchWorkoutCommand)) { note in
+            guard let cmd = note.object as? WatchWorkoutCommand, cmd == .startWorkout else { return }
+            startTodayWorkoutFromWatch()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .watchCompletedWorkoutLog)) { note in
+            guard let log = note.object as? WatchCompletedWorkoutLog else { return }
+            Task {
+                await store.syncCompletedWatchWorkout(log)
+                syncTodayWorkoutPreviewToWatch()
+            }
+        }
+    }
+
+    private var watchPreviewSyncKey: String {
+        let traineeId = store.currentTrainee?.id ?? ""
+        let planId = store.currentTrainee.flatMap { store.assignedPlan(for: $0)?.id } ?? ""
+        let activeSessionId = store.activeWorkoutSession.map { "\($0.id)-\($0.completedAt != nil)" } ?? ""
+        let logsCount = store.currentTrainee.map { store.logs(for: $0.id).count } ?? 0
+        return "\(traineeId)-\(planId)-\(store.plans.count)-\(store.assignments.count)-\(store.exercises.count)-\(activeSessionId)-\(logsCount)"
+    }
+
+    private func isCardioOrConditioningExercise(_ exercise: Exercise?) -> Bool {
+        guard let exercise else { return false }
+        let haystack = "\(exercise.name) \(exercise.muscleGroup) \(exercise.equipment)".lowercased()
+        let keywords = ["cardio", "conditioning", "bike", "treadmill", "walk", "run", "sprint", "elliptical", "rower", "rowing", "jump rope", "cycling", "jog", "stair"]
+        return keywords.contains { haystack.contains($0) }
+    }
+
+    private func syncTodayWorkoutPreviewToWatch() {
+        guard let trainee = store.currentTrainee,
+              let plan = store.assignedPlan(for: trainee),
+              let today = plan.session(on: Date()) else {
+            WatchSessionManager.shared.sendTodayWorkoutPreview(
+                name: "",
+                exerciseCount: 0,
+                durationMinutes: 0,
+                isInProgress: false,
+                isDoneToday: false
+            )
+            WatchSessionManager.shared.sendTodayPlanPayload(
+                WatchTodayPlanPayload(planId: "", dayId: "", title: "", isDoneToday: false, exercises: [])
+            )
+            return
+        }
+        let title = today.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? plan.title : today.title
+        let isInProgress = store.activeWorkoutSession.map { $0.completedAt == nil } ?? false
+        let isDoneToday = store.logs(for: trainee.id).contains { Calendar.current.isDateInToday($0.completedAt) }
+        WatchSessionManager.shared.sendTodayWorkoutPreview(
+            name: title,
+            exerciseCount: today.exercises.count,
+            durationMinutes: today.durationMinutes,
+            isInProgress: isInProgress,
+            isDoneToday: isDoneToday
+        )
+        let watchExercises: [WatchExerciseItem] = today.exercises.map { item in
+            let exercise = store.exercise(id: item.exerciseId)
+            let isCardio = isCardioOrConditioningExercise(exercise)
+            let firstSet = item.workingSets.first
+            let rawWeight = firstSet?.weightKg ?? item.recommendedWeightKg ?? 0
+            return WatchExerciseItem(
+                id: item.exerciseId,
+                name: exercise?.name ?? "Exercise",
+                isCardio: isCardio,
+                targetSets: max(1, item.workingSets.count),
+                targetReps: max(1, firstSet?.reps ?? item.reps),
+                targetWeightKg: isCardio ? 0 : max(0, rawWeight),
+                restSeconds: max(0, item.restSeconds)
+            )
+        }
+        WatchSessionManager.shared.sendTodayPlanPayload(
+            WatchTodayPlanPayload(
+                planId: plan.id,
+                dayId: today.id,
+                title: title,
+                isDoneToday: isDoneToday,
+                exercises: watchExercises
+            )
+        )
+    }
+
+    private func startTodayWorkoutFromWatch() {
+        guard watchWorkoutLaunch == nil else { return }
+        guard let trainee = store.currentTrainee,
+              let plan = store.assignedPlan(for: trainee),
+              let today = plan.session(on: Date()) else { return }
+        TTKeyboard.dismiss()
+        showProfileSheet = false
+        showFindCoaches = false
+        mounted.insert(.workout)
+        tab = .workout
+        watchWorkoutLaunch = WatchWorkoutLaunch(plan: plan, day: today)
     }
 
     /// A tab is built as soon as it is selected (never one frame later, from an onChange), and kept once built.
@@ -300,6 +406,7 @@ struct TraineeRootView: View {
                     store.softToast = nil
                 }
                 .ttToast($relationshipToast)
+                .ttMealLoggedPopup()
         }
     }
 }

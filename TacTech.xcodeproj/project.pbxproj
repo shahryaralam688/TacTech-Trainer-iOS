@@ -8,21 +8,20 @@
 
 /* Begin PBXBuildFile section */
 		006385AC48339C20E0342D1E /* WorkSans-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9A35F24F2608809F390CF211 /* WorkSans-SemiBold.ttf */; };
+		00F187F5056FB0A657F6AC1B /* AppStore+Trainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17EDF6CF11F430911FAB876 /* AppStore+Trainer.swift */; };
 		015859815B85324A32F67AD8 /* ChatModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7F2924C538BB72898F38872 /* ChatModels.swift */; };
 		08EEC7008A5400F63E796F77 /* MyTraineesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0404164478DA064625F44D7D /* MyTraineesView.swift */; };
 		0915832788886634DA1EE543 /* NotificationAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17F54D8038C6EEE28FA8559 /* NotificationAPI.swift */; };
 		09EAF463F87D478AB1AD7B9C /* TTCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAE3C4F3FC8A4EC084D5FB65 /* TTCards.swift */; };
+		0A91A812D3E487BE0C11D37A /* NutritionMealTrayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00EF4FAFF6CEA8086B18714 /* NutritionMealTrayView.swift */; };
 		0B280F9459012068E1CA0EAD /* HumanPeerChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9DC54A7D97512FE223AD917 /* HumanPeerChatView.swift */; };
+		0C546481862A10C8A754EA1B /* APIClient+Workouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5894C1FC915018CEB3C73F1C /* APIClient+Workouts.swift */; };
 		0F47E98FA42C984E981BFDD7 /* WorkSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9FF19DD39E22CB5215AC755E /* WorkSans-Bold.ttf */; };
 		0F5F2812267D252F6BC9A4FE /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF1D3D88CBBC904995027746 /* Models.swift */; };
 		100F62BE5C27D821140CE444 /* CoachCitationsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B773A497F51A70D5BF3221E /* CoachCitationsSheet.swift */; };
 		11881536D83574CBF807AB5D /* NutritionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF57A4D3FB581A78CF08C1FF /* NutritionViews.swift */; };
-		AB0F82B7FA3B122AE350D0B8 /* NutritionHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE7DA5F67C4FBB46E6C60119 /* NutritionHistoryView.swift */; };
-		4BCC023A928A67A09D32B8CA /* NutritionCaptureFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D69F6367A15CE779FEC1DA41 /* NutritionCaptureFlow.swift */; };
-		0A91A812D3E487BE0C11D37A /* NutritionMealTrayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00EF4FAFF6CEA8086B18714 /* NutritionMealTrayView.swift */; };
-		C446B846AEAC1BEF86C2F6EF /* NutritionEntrySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B7FCDE7C2CFCD8106CC88E4 /* NutritionEntrySheet.swift */; };
-		987EFDBC330FDA5A697CCEAF /* ActiveWorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEB72DD67F52B250B3A4D92E /* ActiveWorkoutView.swift */; };
 		14DB94C16E36B171C2D8546F /* NotificationsInboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 079A58FBA5C4599FFA995BB2 /* NotificationsInboxView.swift */; };
+		15899F5AE4EE1E77BF15DD36 /* APIClient+Meals.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEFFE79A40A41873C962B4E9 /* APIClient+Meals.swift */; };
 		18594AEEA468D728FACE4737 /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B9A70DAFDFB21AC3A620021 /* SplashView.swift */; };
 		1A2A80DCEDB00B21FA61B87C /* PushNotificationDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AF0347D57808A216A1EE6F0 /* PushNotificationDelegate.swift */; };
 		1AA32BB7BDB8C1062EBC8020 /* WorkSans-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 18598EFA2D353DB4B895350F /* WorkSans-Variable.ttf */; };
@@ -31,14 +30,6 @@
 		25582115295CF16CFF7BBF39 /* TraineeRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAB504E59D690C37C99EA1A0 /* TraineeRootView.swift */; };
 		2903A623A7F8D723E0C3BC65 /* AppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 206F2F8A36FDCEAD3E6FE0A5 /* AppRootView.swift */; };
 		29293B1BECB922B1B7E4C62F /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73FE3D8BD9971500A55153A0 /* APIClient.swift */; };
-		D51BF30312D7BBA6F207A834 /* APIClient+Auth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17D1BCFCE3CC52630A4386DB /* APIClient+Auth.swift */; };
-		15899F5AE4EE1E77BF15DD36 /* APIClient+Meals.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEFFE79A40A41873C962B4E9 /* APIClient+Meals.swift */; };
-		0C546481862A10C8A754EA1B /* APIClient+Workouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5894C1FC915018CEB3C73F1C /* APIClient+Workouts.swift */; };
-		65621AEF98069261F12215C0 /* APIClient+DiscoveryBilling.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8584AE4A2B3634FECD2658D /* APIClient+DiscoveryBilling.swift */; };
-		C5BB2785DC251B2CC4C93D05 /* AppStore+Meals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00A5C38E1AC3E1E1D930985D /* AppStore+Meals.swift */; };
-		FF74E434A4497EB771C6E520 /* AppStore+Workouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82C310035C947B2E19F0C04A /* AppStore+Workouts.swift */; };
-		00F187F5056FB0A657F6AC1B /* AppStore+Trainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17EDF6CF11F430911FAB876 /* AppStore+Trainer.swift */; };
-		4C9069485310AA2902E6AE92 /* AppStore+BillingDiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD03E6955B67A9FCBD636EC9 /* AppStore+BillingDiscovery.swift */; };
 		2B3C4D5E6F708192A3B4C5D6 /* FormStudioWeb in Resources */ = {isa = PBXBuildFile; fileRef = 3C4D5E6F708192A3B4C5D6E7 /* FormStudioWeb */; };
 		2DEFDC1678A8D4A3365F11A7 /* WorkSans-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97B3157EEEF1EA2D8D43A89B /* WorkSans-ExtraBold.ttf */; };
 		2F9A557F06268FF9C03E46D8 /* HumanChatComposerBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEB8AB97E6DB93BF78B79419 /* HumanChatComposerBar.swift */; };
@@ -58,9 +49,12 @@
 		49EC3A1501EF2F496437C2DE /* TrainerAssessment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 135C525DA69BDD5BA63661EB /* TrainerAssessment.swift */; };
 		4A902283909ED98ABDBF37FD /* APIConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1AE7E841FCF90D57066534 /* APIConfig.swift */; };
 		4B4456229E8BA0159B4D0740 /* TTSearchCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FD00EDF8EF45C0DEAD848FD /* TTSearchCore.swift */; };
+		4BCC023A928A67A09D32B8CA /* NutritionCaptureFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D69F6367A15CE779FEC1DA41 /* NutritionCaptureFlow.swift */; };
+		4C9069485310AA2902E6AE92 /* AppStore+BillingDiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD03E6955B67A9FCBD636EC9 /* AppStore+BillingDiscovery.swift */; };
 		4D5E6F708192A3B4C5D6E7F8 /* FormStudioWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E6F708192A3B4C5D6E7F809 /* FormStudioWebView.swift */; };
 		51A531B0AAD54E22A1845D3B /* TTTabBarChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85B58636CBAF469697B6B244 /* TTTabBarChrome.swift */; };
 		5234EC9D7EC18B34641A9A9D /* TrainerDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ACB84464BEB7700CD1C3A8B /* TrainerDashboardView.swift */; };
+		52ED53E5F8D73663CED6A2D2 /* TraineeMealPlanSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C3E7CECBBF57F2F66B72875 /* TraineeMealPlanSection.swift */; };
 		55D77098DF165235690581BC /* CreatePlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24D07CF5887AB218E246F1B2 /* CreatePlanView.swift */; };
 		569AD57E291C4A45AD139243 /* CoachDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A790E81E402E45189044BA3D /* CoachDetailView.swift */; };
 		572287442B3248F7E68E53A6 /* FitnessAssessmentFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D734AAF44C48AB952E5505C /* FitnessAssessmentFlowView.swift */; };
@@ -70,17 +64,21 @@
 		621BC6B0D47F0397E266D538 /* TTHomeDelight.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F77F05F705FF81BBDD6B260 /* TTHomeDelight.swift */; };
 		64186321768AC96A8068BD80 /* TrainerAssessmentFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A09753121017CBB68B8E7CD /* TrainerAssessmentFlowView.swift */; };
 		64C7549353657FBA60F567E3 /* TTComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0BC78835ED91AA6C7C6A39 /* TTComponents.swift */; };
+		65621AEF98069261F12215C0 /* APIClient+DiscoveryBilling.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8584AE4A2B3634FECD2658D /* APIClient+DiscoveryBilling.swift */; };
 		665025A3D8DAC2F3F326E3B2 /* AuthFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7586A4F9CE79519D67E7D4D /* AuthFlowView.swift */; };
 		667EDB2C1669E01633B86D66 /* ExerciseTemplatePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 699B09E4A75C8200D9F20B6A /* ExerciseTemplatePickerView.swift */; };
 		6B044B87606CA988F46503B5 /* HumanCallStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F68D8C43041780C78A7B7810 /* HumanCallStore.swift */; };
 		6F708192A3B4C5D6E7F8091A /* FormStudioDemoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 708192A3B4C5D6E7F8091A2B /* FormStudioDemoView.swift */; };
+		712D9B389737CB9A6D88FB1C /* FoodItemPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41943590015F303D34EEAF76 /* FoodItemPickerSheet.swift */; };
 		71EB4859F2974163E39C41B8 /* SubmitFeedbackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5943777C53E4CB6028659535 /* SubmitFeedbackView.swift */; };
 		75021A3A421D6029EFEADD10 /* PreviewSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AAFCE62E221DC8AE284A43E /* PreviewSupport.swift */; };
 		75A43486C87C4293816198C9 /* DiscoveryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63BB8EBFE20347858A122E07 /* DiscoveryModels.swift */; };
 		79927F023CAABCF10EC27A12 /* CoachModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67B1C69AE7500BC877B555AA /* CoachModels.swift */; };
+		7A1C0D5E3B9F4A6281D0C3E7 /* PlateExplorerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E2B8A4C1D7F4930A6B1E9D2 /* PlateExplorerView.swift */; };
 		7B2A2E9D76C4401BAF36F43E /* TTAlertBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9510EA7EA531470083D53D3B /* TTAlertBanner.swift */; };
 		7F8CA99BFCD44D3B94C548DF /* TTHomeWeekDatePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1456FDE2CBD4B0BAE038892 /* TTHomeWeekDatePicker.swift */; };
 		8192A3B4C5D6E7F8091A2B3C /* FormStudioExerciseMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A3B4C5D6E7F8091A2B3C4D /* FormStudioExerciseMap.swift */; };
+		8398C3A7E8A1ECD11991311C /* MealPlanModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 960F4CE626070814696297FD /* MealPlanModels.swift */; };
 		867C150D896D8BE9DA0E1AC6 /* WorkoutPlansView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6780CED8C5B7AB3A92150696 /* WorkoutPlansView.swift */; };
 		87B8758A0DA651F894FF1E65 /* TraineeDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5F741D131ED7021F41824D1 /* TraineeDashboardView.swift */; };
 		8A335C3C3770A10F96BF5BAE /* TrainerProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CE907B791C2450F8D414132 /* TrainerProfileView.swift */; };
@@ -91,9 +89,12 @@
 		90D61686645F7482E317416A /* TacTechApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 587AE07BF381E435AE227C43 /* TacTechApp.swift */; };
 		91E75FD194F5C532A243D440 /* SecuritySettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C7718766EE993C0AE4FC3E9 /* SecuritySettingsView.swift */; };
 		96C662704760B1D9EED9F1B4 /* TTProfileScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 263477F1D52EA623D59CA93C /* TTProfileScreen.swift */; };
+		987EFDBC330FDA5A697CCEAF /* ActiveWorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEB72DD67F52B250B3A4D92E /* ActiveWorkoutView.swift */; };
 		9A507D32FEC3EF5ACE97972F /* TraineeProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EEBD26B4101613DFF1082C3 /* TraineeProfileView.swift */; };
 		9A91A8F06B4748C47F67A326 /* HelpCenterViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 278D4FBC4E90D23E93B2B13A /* HelpCenterViews.swift */; };
+		9DE65812970BBB4A62851266 /* APIClient+MealPlans.swift in Sources */ = {isa = PBXBuildFile; fileRef = E49D9FCED4DE07C14FC95894 /* APIClient+MealPlans.swift */; };
 		A0B1C2D3E4F5061728394A5B /* JoinRequestsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C2D3E4F5061728394A5B6C /* JoinRequestsView.swift */; };
+		A10293367E8855AAE661F5CB /* AppStore+MealPlans.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD6EA58DBBEBAD32C4DCB640 /* AppStore+MealPlans.swift */; };
 		A1B2C3D4E5F60718293A4B5C /* TraineeDetailPerformanceSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* TraineeDetailPerformanceSections.swift */; };
 		A205CD2CCD673B15566C5E1C /* NotificationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA20E4BD54DC33A57CCB94EA /* NotificationSettingsView.swift */; };
 		A64A35551AA30A0252359CB2 /* TTAICoachChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C4A1306623DFE3EB22C21CA /* TTAICoachChat.swift */; };
@@ -102,6 +103,8 @@
 		A91E3EB59F00434A76249C00 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8A101DCE55DB6C66F1AA2D5E /* Assets.xcassets */; };
 		A9BF5BBBD57943669E1C8A26 /* FindCoachesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11A2BF931C4689B3CDE7B7 /* FindCoachesView.swift */; };
 		AA11BB22CC33DD44EE55FF66 /* AssessmentReviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD44EE55FF77 /* AssessmentReviewSheet.swift */; };
+		AB0F82B7FA3B122AE350D0B8 /* NutritionHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE7DA5F67C4FBB46E6C60119 /* NutritionHistoryView.swift */; };
+		AB34581773FB890D306E5213 /* TraineeMealAdherenceCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EE2070ECB54B3E3CBCBC143 /* TraineeMealAdherenceCard.swift */; };
 		ABC6168C36D83CF5F09250C0 /* CoachMessageBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = D97F31457C9C15FC0721DA2D /* CoachMessageBubble.swift */; };
 		AC5ECFE673AC4594BAB3E038 /* BillingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FA540CAAD7E47BD9313057C /* BillingModels.swift */; };
 		AEDB2E47383408507BA84D35 /* WelcomeOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4123F573755A37466D4106C0 /* WelcomeOnboardingView.swift */; };
@@ -113,18 +116,25 @@
 		B3C4D5E6F708192A3B4C5D6E /* WorkoutOverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4D5E6F708192A3B4C5D6E7F /* WorkoutOverviewView.swift */; };
 		B3CEAAEA715646F0AC6D1830 /* TTSelectionControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 381EC70FC6714A08939166EA /* TTSelectionControls.swift */; };
 		B50F47ACEEAE44CB9771A346 /* AuthSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8E05A42FFC4F0EA903F729 /* AuthSession.swift */; };
+		B595767030BEE68D000BA36E /* TacTechWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B595766630BEE68C000BA36E /* TacTechWatch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B7F3A18263EFDA9898BA2EE6 /* PersonalInformationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01ECFC8485C4F0DEF419FADF /* PersonalInformationSettingsView.swift */; };
 		BA235065FFD4C8A81AE9B126 /* TTTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BDE487A7E93D38999DE7C9F /* TTTheme.swift */; };
 		BA33063FB2E3463CB66857C8 /* AIStoreKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CCEACD6BB0D49BD86E09072 /* AIStoreKitService.swift */; };
+		BA330640B2E3463CB66857C9 /* WatchSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CCEACD7BB0D49BD86E09073 /* WatchSessionManager.swift */; };
+		BA330641B2E3463CB66857D0 /* WatchWorkoutModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CCEACD8BB0D49BD86E09074 /* WatchWorkoutModels.swift */; };
 		BA67300B2FACEF53B89BC71F /* NotificationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F76BDACCB42E6FCBC0CD87F9 /* NotificationStore.swift */; };
 		C1A0CAC5E000000000000001 /* FormStudioClipCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A0CAC5E000000000000002 /* FormStudioClipCache.swift */; };
+		C446B846AEAC1BEF86C2F6EF /* NutritionEntrySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B7FCDE7C2CFCD8106CC88E4 /* NutritionEntrySheet.swift */; };
 		C4D8E1F29A6B4073B5C8D0E1 /* TTStackedSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8E2A91C4B7D3E6A0192C5D4 /* TTStackedSections.swift */; };
+		C5BB2785DC251B2CC4C93D05 /* AppStore+Meals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00A5C38E1AC3E1E1D930985D /* AppStore+Meals.swift */; };
 		C698DCA645E57EEC29EB7F70 /* TraineeProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7ABE0278CC2F0399812AA79 /* TraineeProgressView.swift */; };
 		C917371EC2FA2411FD07CB30 /* TraineeDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BA0E0E7FA3F80825A3292ED /* TraineeDetailView.swift */; };
 		C93C57CA2F579290681CC364 /* AuthScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89CD7D2571D7A03D718A7699 /* AuthScreens.swift */; };
 		C944F37DDC6BDCE29DA8B828 /* ChatRealtimeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51D18072B70BC4D551D23BB1 /* ChatRealtimeClient.swift */; };
+		CCD203DFCA08ABB03480EDE8 /* MealPlansView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B718E90028A5AFE3DB560DC5 /* MealPlansView.swift */; };
 		CE40E6F7D55844B2B4713164 /* BoostCheckoutPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6268A75E98D4415AF385559 /* BoostCheckoutPresenter.swift */; };
 		D4F3D9D4AF7D72312E506172 /* CoachImpressionTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3E2C8C39E6C61201D4F5061 /* CoachImpressionTracker.swift */; };
+		D51BF30312D7BBA6F207A834 /* APIClient+Auth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17D1BCFCE3CC52630A4386DB /* APIClient+Auth.swift */; };
 		D71A1B58D7E0483CBE4065D8 /* LiquidToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5D918FC1955411692C4142C /* LiquidToggle.swift */; };
 		DC414384D2E42A04FB8D4EC7 /* FitnessAssessmentSteps.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48DE41E77F0517DE6662A941 /* FitnessAssessmentSteps.swift */; };
 		DC6218BC13A65FFF4F19F037 /* FitnessAssessment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B231C0ED47B7ABEEF5F4306 /* FitnessAssessment.swift */; };
@@ -134,26 +144,56 @@
 		E7F8A9B0C1D2E3F405162738 /* TTUserAvatarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A9B0C1D2E3F40516273849 /* TTUserAvatarView.swift */; };
 		E8F9A0B1C2D3E4F506172839 /* AIProBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9A0B1C2D3E4F5061728394A /* AIProBadge.swift */; };
 		E94FD396B29C5C62C29E7400 /* AboutUsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB3C7A3F804716ECFE8B7855 /* AboutUsView.swift */; };
+		E996BD08D8E3B23C8C228CDD /* CreateMealPlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDDA6D684D0F220502CCCACF /* CreateMealPlanView.swift */; };
 		E9C0FA42C39A5885DFB8289A /* TTLiquidFABMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 658862059D48AE92E7BE11F8 /* TTLiquidFABMenu.swift */; };
 		F1A5BAA746E510486F5D4A76 /* TTAvatarPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63AB0B842647A4A0E564DBE0 /* TTAvatarPicker.swift */; };
 		F7CEFFCB71383795BA573B98 /* TTTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 198DF04DE72BEB6EC0BA89C0 /* TTTabBar.swift */; };
 		F7E68ED4E04ACA293025460B /* HumanChatBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = C444537605D1609043AAB75E /* HumanChatBubble.swift */; };
 		F7E68ED4E04ACA293025460C /* HumanChatVoiceNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = C444537605D1609043AAB75F /* HumanChatVoiceNote.swift */; };
 		FDEA2D08F56EACD1C3AD8274 /* TTSearchCatalogs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F1040B0DB9AB946BB8CFD84 /* TTSearchCatalogs.swift */; };
+		FF74E434A4497EB771C6E520 /* AppStore+Workouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82C310035C947B2E19F0C04A /* AppStore+Workouts.swift */; };
 		FFA3BAF4E9F3006E65840E9A /* PoseAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C98F6EE292BA04AF2A1CB231 /* PoseAnalyzer.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		B595766E30BEE68D000BA36E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 57A713B3B812021EDED392CF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B595766530BEE68C000BA36E;
+			remoteInfo = "TacTechWatch Watch App";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B595767130BEE68D000BA36E /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				B595767030BEE68D000BA36E /* TacTechWatch Watch App.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		00A5C38E1AC3E1E1D930985D /* AppStore+Meals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStore+Meals.swift"; sourceTree = "<group>"; };
 		01ECFC8485C4F0DEF419FADF /* PersonalInformationSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalInformationSettingsView.swift; sourceTree = "<group>"; };
 		0404164478DA064625F44D7D /* MyTraineesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyTraineesView.swift; sourceTree = "<group>"; };
 		05307C8EFE836884BA9FAEB0 /* ProfileCompletionFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileCompletionFlowView.swift; sourceTree = "<group>"; };
 		079A58FBA5C4599FFA995BB2 /* NotificationsInboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsInboxView.swift; sourceTree = "<group>"; };
 		0CCEACD6BB0D49BD86E09072 /* AIStoreKitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIStoreKitService.swift; sourceTree = "<group>"; };
+		0CCEACD7BB0D49BD86E09073 /* WatchSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSessionManager.swift; sourceTree = "<group>"; };
+		0CCEACD8BB0D49BD86E09074 /* WatchWorkoutModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutModels.swift; sourceTree = "<group>"; };
 		0ED25703147A11C67180D88E /* TacTech.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TacTech.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0F1040B0DB9AB946BB8CFD84 /* TTSearchCatalogs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTSearchCatalogs.swift; sourceTree = "<group>"; };
 		135C525DA69BDD5BA63661EB /* TrainerAssessment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainerAssessment.swift; sourceTree = "<group>"; };
 		15C38194F86042519F33C453 /* AIPaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIPaywallView.swift; sourceTree = "<group>"; };
 		179A188E828A8873F4505090 /* SeedData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeedData.swift; sourceTree = "<group>"; };
+		17D1BCFCE3CC52630A4386DB /* APIClient+Auth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "APIClient+Auth.swift"; sourceTree = "<group>"; };
 		18598EFA2D353DB4B895350F /* WorkSans-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "WorkSans-Variable.ttf"; sourceTree = "<group>"; };
 		198DF04DE72BEB6EC0BA89C0 /* TTTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTTabBar.swift; sourceTree = "<group>"; };
 		1B9A70DAFDFB21AC3A620021 /* SplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashView.swift; sourceTree = "<group>"; };
@@ -177,19 +217,24 @@
 		3D734AAF44C48AB952E5505C /* FitnessAssessmentFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessAssessmentFlowView.swift; sourceTree = "<group>"; };
 		3F487A7AA8D964BA49DD8EDB /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
 		4123F573755A37466D4106C0 /* WelcomeOnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeOnboardingView.swift; sourceTree = "<group>"; };
+		41943590015F303D34EEAF76 /* FoodItemPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodItemPickerSheet.swift; sourceTree = "<group>"; };
 		42EC3BE0D2873E72B0A85B36 /* TTHomeHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTHomeHeader.swift; sourceTree = "<group>"; };
 		48DE41E77F0517DE6662A941 /* FitnessAssessmentSteps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessAssessmentSteps.swift; sourceTree = "<group>"; };
 		4B231C0ED47B7ABEEF5F4306 /* FitnessAssessment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessAssessment.swift; sourceTree = "<group>"; };
+		4B7FCDE7C2CFCD8106CC88E4 /* NutritionEntrySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionEntrySheet.swift; sourceTree = "<group>"; };
 		4BB947E2E800A2EF0F4EDC95 /* LanguageSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageSettingsView.swift; sourceTree = "<group>"; };
 		4CE907B791C2450F8D414132 /* TrainerProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainerProfileView.swift; sourceTree = "<group>"; };
 		4F1AE7E841FCF90D57066534 /* APIConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIConfig.swift; sourceTree = "<group>"; };
 		5027E2E77E119E7AA2A1F865 /* CoachStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachStore.swift; sourceTree = "<group>"; };
 		51D18072B70BC4D551D23BB1 /* ChatRealtimeClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatRealtimeClient.swift; sourceTree = "<group>"; };
 		587AE07BF381E435AE227C43 /* TacTechApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TacTechApp.swift; sourceTree = "<group>"; };
+		5894C1FC915018CEB3C73F1C /* APIClient+Workouts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "APIClient+Workouts.swift"; sourceTree = "<group>"; };
 		5943777C53E4CB6028659535 /* SubmitFeedbackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubmitFeedbackView.swift; sourceTree = "<group>"; };
 		5A0BC78835ED91AA6C7C6A39 /* TTComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTComponents.swift; sourceTree = "<group>"; };
 		5AF0347D57808A216A1EE6F0 /* PushNotificationDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNotificationDelegate.swift; sourceTree = "<group>"; };
 		5B5066205273C6A2CD1ADF69 /* WorkoutHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutHubView.swift; sourceTree = "<group>"; };
+		5C3E7CECBBF57F2F66B72875 /* TraineeMealPlanSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraineeMealPlanSection.swift; sourceTree = "<group>"; };
+		5E2B8A4C1D7F4930A6B1E9D2 /* PlateExplorerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlateExplorerView.swift; sourceTree = "<group>"; };
 		5E6F708192A3B4C5D6E7F809 /* FormStudioWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormStudioWebView.swift; sourceTree = "<group>"; };
 		5FF444792D12441CAA0CA3B5 /* TacTechAI.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = TacTechAI.storekit; sourceTree = "<group>"; };
 		63AB0B842647A4A0E564DBE0 /* TTAvatarPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTAvatarPicker.swift; sourceTree = "<group>"; };
@@ -203,27 +248,22 @@
 		6F19A98CF146A275C1793650 /* HumanChatModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HumanChatModels.swift; sourceTree = "<group>"; };
 		708192A3B4C5D6E7F8091A2B /* FormStudioDemoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormStudioDemoView.swift; sourceTree = "<group>"; };
 		73FE3D8BD9971500A55153A0 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
-		17D1BCFCE3CC52630A4386DB /* APIClient+Auth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "APIClient+Auth.swift"; sourceTree = "<group>"; };
-		CEFFE79A40A41873C962B4E9 /* APIClient+Meals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "APIClient+Meals.swift"; sourceTree = "<group>"; };
-		5894C1FC915018CEB3C73F1C /* APIClient+Workouts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "APIClient+Workouts.swift"; sourceTree = "<group>"; };
-		B8584AE4A2B3634FECD2658D /* APIClient+DiscoveryBilling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "APIClient+DiscoveryBilling.swift"; sourceTree = "<group>"; };
-		00A5C38E1AC3E1E1D930985D /* AppStore+Meals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStore+Meals.swift"; sourceTree = "<group>"; };
-		82C310035C947B2E19F0C04A /* AppStore+Workouts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStore+Workouts.swift"; sourceTree = "<group>"; };
-		B17EDF6CF11F430911FAB876 /* AppStore+Trainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStore+Trainer.swift"; sourceTree = "<group>"; };
-		BD03E6955B67A9FCBD636EC9 /* AppStore+BillingDiscovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStore+BillingDiscovery.swift"; sourceTree = "<group>"; };
 		7A09753121017CBB68B8E7CD /* TrainerAssessmentFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainerAssessmentFlowView.swift; sourceTree = "<group>"; };
 		7A11A2BF931C4689B3CDE7B7 /* FindCoachesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindCoachesView.swift; sourceTree = "<group>"; };
 		7B773A497F51A70D5BF3221E /* CoachCitationsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachCitationsSheet.swift; sourceTree = "<group>"; };
 		7BDE487A7E93D38999DE7C9F /* TTTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTTheme.swift; sourceTree = "<group>"; };
+		82C310035C947B2E19F0C04A /* AppStore+Workouts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStore+Workouts.swift"; sourceTree = "<group>"; };
 		85B58636CBAF469697B6B244 /* TTTabBarChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTTabBarChrome.swift; sourceTree = "<group>"; };
 		89CD7D2571D7A03D718A7699 /* AuthScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthScreens.swift; sourceTree = "<group>"; };
 		8A101DCE55DB6C66F1AA2D5E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		8EE2070ECB54B3E3CBCBC143 /* TraineeMealAdherenceCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraineeMealAdherenceCard.swift; sourceTree = "<group>"; };
 		8EEBD26B4101613DFF1082C3 /* TraineeProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraineeProfileView.swift; sourceTree = "<group>"; };
 		8F77F05F705FF81BBDD6B260 /* TTHomeDelight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTHomeDelight.swift; sourceTree = "<group>"; };
 		92A3B4C5D6E7F8091A2B3C4D /* FormStudioExerciseMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormStudioExerciseMap.swift; sourceTree = "<group>"; };
 		92E9F1F2CD610257AAE63443 /* CoachComposerBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachComposerBar.swift; sourceTree = "<group>"; };
 		9510EA7EA531470083D53D3B /* TTAlertBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTAlertBanner.swift; sourceTree = "<group>"; };
 		95304A4367FC245D3A00DF7F /* TrainerRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainerRootView.swift; sourceTree = "<group>"; };
+		960F4CE626070814696297FD /* MealPlanModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealPlanModels.swift; sourceTree = "<group>"; };
 		97B3157EEEF1EA2D8D43A89B /* WorkSans-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "WorkSans-ExtraBold.ttf"; sourceTree = "<group>"; };
 		9889310798072EE632BD56E1 /* WorkSans-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "WorkSans-Medium.ttf"; sourceTree = "<group>"; };
 		9A35F24F2608809F390CF211 /* WorkSans-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "WorkSans-SemiBold.ttf"; sourceTree = "<group>"; };
@@ -242,13 +282,18 @@
 		AA20E4BD54DC33A57CCB94EA /* NotificationSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSettingsView.swift; sourceTree = "<group>"; };
 		AEB8AB97E6DB93BF78B79419 /* HumanChatComposerBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HumanChatComposerBar.swift; sourceTree = "<group>"; };
 		B1456FDE2CBD4B0BAE038892 /* TTHomeWeekDatePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTHomeWeekDatePicker.swift; sourceTree = "<group>"; };
+		B17EDF6CF11F430911FAB876 /* AppStore+Trainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStore+Trainer.swift"; sourceTree = "<group>"; };
 		B1C2D3E4F5061728394A5B6C /* JoinRequestsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JoinRequestsView.swift; sourceTree = "<group>"; };
 		B2C3D4E5F60718293A4B5C6D /* TraineeDetailPerformanceSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraineeDetailPerformanceSections.swift; sourceTree = "<group>"; };
 		B3CFDC711456575E4EA577B3 /* HumanCallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HumanCallView.swift; sourceTree = "<group>"; };
+		B595766630BEE68C000BA36E /* TacTechWatch Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "TacTechWatch Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		B718E90028A5AFE3DB560DC5 /* MealPlansView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealPlansView.swift; sourceTree = "<group>"; };
 		B7ABE0278CC2F0399812AA79 /* TraineeProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraineeProgressView.swift; sourceTree = "<group>"; };
 		B7F2924C538BB72898F38872 /* ChatModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatModels.swift; sourceTree = "<group>"; };
+		B8584AE4A2B3634FECD2658D /* APIClient+DiscoveryBilling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "APIClient+DiscoveryBilling.swift"; sourceTree = "<group>"; };
 		B8D7B3B8E31B16756C94A5B6 /* TrainerCoachPackagesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainerCoachPackagesView.swift; sourceTree = "<group>"; };
 		BAE3C4F3FC8A4EC084D5FB65 /* TTCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTCards.swift; sourceTree = "<group>"; };
+		BD03E6955B67A9FCBD636EC9 /* AppStore+BillingDiscovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStore+BillingDiscovery.swift"; sourceTree = "<group>"; };
 		C0EDA5A7A06C9051F6A208A1 /* TacTech.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TacTech.entitlements; sourceTree = "<group>"; };
 		C1A0CAC5E000000000000002 /* FormStudioClipCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormStudioClipCache.swift; sourceTree = "<group>"; };
 		C3E2C8C39E6C61201D4F5061 /* CoachImpressionTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachImpressionTracker.swift; sourceTree = "<group>"; };
@@ -260,17 +305,20 @@
 		C8B42B1A3B107F10BF8F270B /* WorkSans-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "WorkSans-Regular.ttf"; sourceTree = "<group>"; };
 		C98F6EE292BA04AF2A1CB231 /* PoseAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseAnalyzer.swift; sourceTree = "<group>"; };
 		CB6EE724BEAF4111A07038A0 /* CoachPublicProfileEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachPublicProfileEditorView.swift; sourceTree = "<group>"; };
+		CDDA6D684D0F220502CCCACF /* CreateMealPlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateMealPlanView.swift; sourceTree = "<group>"; };
+		CE7DA5F67C4FBB46E6C60119 /* NutritionHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionHistoryView.swift; sourceTree = "<group>"; };
+		CEB72DD67F52B250B3A4D92E /* ActiveWorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveWorkoutView.swift; sourceTree = "<group>"; };
+		CEFFE79A40A41873C962B4E9 /* APIClient+Meals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "APIClient+Meals.swift"; sourceTree = "<group>"; };
 		D0E7B31ACC360641D9625359 /* SandowIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandowIcons.swift; sourceTree = "<group>"; };
+		D69F6367A15CE779FEC1DA41 /* NutritionCaptureFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionCaptureFlow.swift; sourceTree = "<group>"; };
 		D8B546BF093F4100AE049118 /* TrainerBoostStoreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainerBoostStoreView.swift; sourceTree = "<group>"; };
 		D9190B9351CA08DDB324D4A0 /* CoachAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachAPI.swift; sourceTree = "<group>"; };
 		D97F31457C9C15FC0721DA2D /* CoachMessageBubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachMessageBubble.swift; sourceTree = "<group>"; };
+		DD6EA58DBBEBAD32C4DCB640 /* AppStore+MealPlans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStore+MealPlans.swift"; sourceTree = "<group>"; };
 		DF1D3D88CBBC904995027746 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		DF57A4D3FB581A78CF08C1FF /* NutritionViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionViews.swift; sourceTree = "<group>"; };
-		CE7DA5F67C4FBB46E6C60119 /* NutritionHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionHistoryView.swift; sourceTree = "<group>"; };
-		D69F6367A15CE779FEC1DA41 /* NutritionCaptureFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionCaptureFlow.swift; sourceTree = "<group>"; };
 		E00EF4FAFF6CEA8086B18714 /* NutritionMealTrayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionMealTrayView.swift; sourceTree = "<group>"; };
-		4B7FCDE7C2CFCD8106CC88E4 /* NutritionEntrySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionEntrySheet.swift; sourceTree = "<group>"; };
-		CEB72DD67F52B250B3A4D92E /* ActiveWorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveWorkoutView.swift; sourceTree = "<group>"; };
+		E49D9FCED4DE07C14FC95894 /* APIClient+MealPlans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "APIClient+MealPlans.swift"; sourceTree = "<group>"; };
 		E5E8EB855C0975825F982A68 /* NotificationModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationModels.swift; sourceTree = "<group>"; };
 		E5F741D131ED7021F41824D1 /* TraineeDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraineeDashboardView.swift; sourceTree = "<group>"; };
 		E7586A4F9CE79519D67E7D4D /* AuthFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthFlowView.swift; sourceTree = "<group>"; };
@@ -285,11 +333,30 @@
 		FAB504E59D690C37C99EA1A0 /* TraineeRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraineeRootView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		B595766730BEE68C000BA36E /* TacTechWatch Watch App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "TacTechWatch Watch App";
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B595766330BEE68C000BA36E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
 /* Begin PBXGroup section */
 		038473BFC514A3ACFC1BE220 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				0ED25703147A11C67180D88E /* TacTech.app */,
+				B595766630BEE68C000BA36E /* TacTechWatch Watch App.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -371,9 +438,11 @@
 				73FE3D8BD9971500A55153A0 /* APIClient.swift */,
 				17D1BCFCE3CC52630A4386DB /* APIClient+Auth.swift */,
 				CEFFE79A40A41873C962B4E9 /* APIClient+Meals.swift */,
+				E49D9FCED4DE07C14FC95894 /* APIClient+MealPlans.swift */,
 				5894C1FC915018CEB3C73F1C /* APIClient+Workouts.swift */,
 				B8584AE4A2B3634FECD2658D /* APIClient+DiscoveryBilling.swift */,
 				00A5C38E1AC3E1E1D930985D /* AppStore+Meals.swift */,
+				DD6EA58DBBEBAD32C4DCB640 /* AppStore+MealPlans.swift */,
 				82C310035C947B2E19F0C04A /* AppStore+Workouts.swift */,
 				B17EDF6CF11F430911FAB876 /* AppStore+Trainer.swift */,
 				BD03E6955B67A9FCBD636EC9 /* AppStore+BillingDiscovery.swift */,
@@ -381,6 +450,8 @@
 				3F487A7AA8D964BA49DD8EDB /* AppStore.swift */,
 				3C8E05A42FFC4F0EA903F729 /* AuthSession.swift */,
 				0CCEACD6BB0D49BD86E09072 /* AIStoreKitService.swift */,
+				0CCEACD7BB0D49BD86E09073 /* WatchSessionManager.swift */,
+				0CCEACD8BB0D49BD86E09074 /* WatchWorkoutModels.swift */,
 				A6268A75E98D4415AF385559 /* BoostCheckoutPresenter.swift */,
 				C3E2C8C39E6C61201D4F5061 /* CoachImpressionTracker.swift */,
 				2598002E6583EEFE1C123267 /* ChatAPI.swift */,
@@ -438,8 +509,10 @@
 				92A3B4C5D6E7F8091A2B3C4D /* FormStudioExerciseMap.swift */,
 				5E6F708192A3B4C5D6E7F809 /* FormStudioWebView.swift */,
 				DF57A4D3FB581A78CF08C1FF /* NutritionViews.swift */,
+				5C3E7CECBBF57F2F66B72875 /* TraineeMealPlanSection.swift */,
 				CE7DA5F67C4FBB46E6C60119 /* NutritionHistoryView.swift */,
 				D69F6367A15CE779FEC1DA41 /* NutritionCaptureFlow.swift */,
+				5E2B8A4C1D7F4930A6B1E9D2 /* PlateExplorerView.swift */,
 				E00EF4FAFF6CEA8086B18714 /* NutritionMealTrayView.swift */,
 				4B7FCDE7C2CFCD8106CC88E4 /* NutritionEntrySheet.swift */,
 				CEB72DD67F52B250B3A4D92E /* ActiveWorkoutView.swift */,
@@ -516,6 +589,7 @@
 				4B231C0ED47B7ABEEF5F4306 /* FitnessAssessment.swift */,
 				6F19A98CF146A275C1793650 /* HumanChatModels.swift */,
 				DF1D3D88CBBC904995027746 /* Models.swift */,
+				960F4CE626070814696297FD /* MealPlanModels.swift */,
 				E5E8EB855C0975825F982A68 /* NotificationModels.swift */,
 				135C525DA69BDD5BA63661EB /* TrainerAssessment.swift */,
 			);
@@ -535,12 +609,16 @@
 				B1C2D3E4F5061728394A5B6C /* JoinRequestsView.swift */,
 				0404164478DA064625F44D7D /* MyTraineesView.swift */,
 				9BA0E0E7FA3F80825A3292ED /* TraineeDetailView.swift */,
+				8EE2070ECB54B3E3CBCBC143 /* TraineeMealAdherenceCard.swift */,
 				B2C3D4E5F60718293A4B5C6D /* TraineeDetailPerformanceSections.swift */,
 				7A09753121017CBB68B8E7CD /* TrainerAssessmentFlowView.swift */,
 				2ACB84464BEB7700CD1C3A8B /* TrainerDashboardView.swift */,
 				4CE907B791C2450F8D414132 /* TrainerProfileView.swift */,
 				95304A4367FC245D3A00DF7F /* TrainerRootView.swift */,
 				6780CED8C5B7AB3A92150696 /* WorkoutPlansView.swift */,
+				41943590015F303D34EEAF76 /* FoodItemPickerSheet.swift */,
+				CDDA6D684D0F220502CCCACF /* CreateMealPlanView.swift */,
+				B718E90028A5AFE3DB560DC5 /* MealPlansView.swift */,
 			);
 			path = Trainer;
 			sourceTree = "<group>";
@@ -579,6 +657,7 @@
 			children = (
 				482A29B223A16FFADC24E42B /* LocalConfig */,
 				8162B5B3D519838E25B79AEE /* TacTech */,
+				B595766730BEE68C000BA36E /* TacTechWatch Watch App */,
 				038473BFC514A3ACFC1BE220 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -592,16 +671,40 @@
 			buildPhases = (
 				0B8CF43BCBF79B3E51C2A0DB /* Sources */,
 				155224CB017C8F41EA3039BD /* Resources */,
+				B595767130BEE68D000BA36E /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B595766F30BEE68D000BA36E /* PBXTargetDependency */,
 			);
 			name = TacTech;
 			packageProductDependencies = (
 			);
 			productName = TacTech;
 			productReference = 0ED25703147A11C67180D88E /* TacTech.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B595766530BEE68C000BA36E /* TacTechWatch Watch App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B595767430BEE68D000BA36E /* Build configuration list for PBXNativeTarget "TacTechWatch Watch App" */;
+			buildPhases = (
+				B595766230BEE68C000BA36E /* Sources */,
+				B595766330BEE68C000BA36E /* Frameworks */,
+				B595766430BEE68C000BA36E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B595766730BEE68C000BA36E /* TacTechWatch Watch App */,
+			);
+			name = "TacTechWatch Watch App";
+			packageProductDependencies = (
+			);
+			productName = "TacTechWatch Watch App";
+			productReference = B595766630BEE68C000BA36E /* TacTechWatch Watch App.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -611,11 +714,15 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 2720;
 				LastUpgradeCheck = 2640;
 				TargetAttributes = {
 					9DF553A43CA27081C301A067 = {
 						DevelopmentTeam = 7L4359M6G7;
 						ProvisioningStyle = Automatic;
+					};
+					B595766530BEE68C000BA36E = {
+						CreatedOnToolsVersion = 27.2;
 					};
 				};
 			};
@@ -639,6 +746,7 @@
 			projectRoot = "";
 			targets = (
 				9DF553A43CA27081C301A067 /* TacTech */,
+				B595766530BEE68C000BA36E /* TacTechWatch Watch App */,
 			);
 		};
 /* End PBXProject section */
@@ -660,6 +768,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B595766430BEE68C000BA36E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -670,12 +785,16 @@
 				58112EA45E5DA8D11D19483E /* AICoachView.swift in Sources */,
 				E192FE4C61EE4F6E9A32A168 /* AIPaywallView.swift in Sources */,
 				BA33063FB2E3463CB66857C8 /* AIStoreKitService.swift in Sources */,
+				BA330640B2E3463CB66857C9 /* WatchSessionManager.swift in Sources */,
+				BA330641B2E3463CB66857D0 /* WatchWorkoutModels.swift in Sources */,
 				29293B1BECB922B1B7E4C62F /* APIClient.swift in Sources */,
 				D51BF30312D7BBA6F207A834 /* APIClient+Auth.swift in Sources */,
 				15899F5AE4EE1E77BF15DD36 /* APIClient+Meals.swift in Sources */,
+				9DE65812970BBB4A62851266 /* APIClient+MealPlans.swift in Sources */,
 				0C546481862A10C8A754EA1B /* APIClient+Workouts.swift in Sources */,
 				65621AEF98069261F12215C0 /* APIClient+DiscoveryBilling.swift in Sources */,
 				C5BB2785DC251B2CC4C93D05 /* AppStore+Meals.swift in Sources */,
+				A10293367E8855AAE661F5CB /* AppStore+MealPlans.swift in Sources */,
 				FF74E434A4497EB771C6E520 /* AppStore+Workouts.swift in Sources */,
 				00F187F5056FB0A657F6AC1B /* AppStore+Trainer.swift in Sources */,
 				4C9069485310AA2902E6AE92 /* AppStore+BillingDiscovery.swift in Sources */,
@@ -726,6 +845,7 @@
 				8192A3B4C5D6E7F8091A2B3C /* FormStudioExerciseMap.swift in Sources */,
 				4D5E6F708192A3B4C5D6E7F8 /* FormStudioWebView.swift in Sources */,
 				0F5F2812267D252F6BC9A4FE /* Models.swift in Sources */,
+				8398C3A7E8A1ECD11991311C /* MealPlanModels.swift in Sources */,
 				A0B1C2D3E4F5061728394A5B /* JoinRequestsView.swift in Sources */,
 				08EEC7008A5400F63E796F77 /* MyTraineesView.swift in Sources */,
 				0915832788886634DA1EE543 /* NotificationAPI.swift in Sources */,
@@ -736,8 +856,10 @@
 				B11A0002A0B1C2D3E4F50618 /* LocalizationController.swift in Sources */,
 				14DB94C16E36B171C2D8546F /* NotificationsInboxView.swift in Sources */,
 				11881536D83574CBF807AB5D /* NutritionViews.swift in Sources */,
+				52ED53E5F8D73663CED6A2D2 /* TraineeMealPlanSection.swift in Sources */,
 				AB0F82B7FA3B122AE350D0B8 /* NutritionHistoryView.swift in Sources */,
 				4BCC023A928A67A09D32B8CA /* NutritionCaptureFlow.swift in Sources */,
+				7A1C0D5E3B9F4A6281D0C3E7 /* PlateExplorerView.swift in Sources */,
 				0A91A812D3E487BE0C11D37A /* NutritionMealTrayView.swift in Sources */,
 				C446B846AEAC1BEF86C2F6EF /* NutritionEntrySheet.swift in Sources */,
 				987EFDBC330FDA5A697CCEAF /* ActiveWorkoutView.swift in Sources */,
@@ -775,6 +897,7 @@
 				90D61686645F7482E317416A /* TacTechApp.swift in Sources */,
 				87B8758A0DA651F894FF1E65 /* TraineeDashboardView.swift in Sources */,
 				C917371EC2FA2411FD07CB30 /* TraineeDetailView.swift in Sources */,
+				AB34581773FB890D306E5213 /* TraineeMealAdherenceCard.swift in Sources */,
 				A1B2C3D4E5F60718293A4B5C /* TraineeDetailPerformanceSections.swift in Sources */,
 				9A507D32FEC3EF5ACE97972F /* TraineeProfileView.swift in Sources */,
 				C698DCA645E57EEC29EB7F70 /* TraineeProgressView.swift in Sources */,
@@ -792,10 +915,28 @@
 				A80C79B0D99AEE1DD4BE7E0E /* WorkoutHubView.swift in Sources */,
 				B3C4D5E6F708192A3B4C5D6E /* WorkoutOverviewView.swift in Sources */,
 				867C150D896D8BE9DA0E1AC6 /* WorkoutPlansView.swift in Sources */,
+				712D9B389737CB9A6D88FB1C /* FoodItemPickerSheet.swift in Sources */,
+				E996BD08D8E3B23C8C228CDD /* CreateMealPlanView.swift in Sources */,
+				CCD203DFCA08ABB03480EDE8 /* MealPlansView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B595766230BEE68C000BA36E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B595766F30BEE68D000BA36E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B595766530BEE68C000BA36E /* TacTechWatch Watch App */;
+			targetProxy = B595766E30BEE68D000BA36E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		117A206FA745D9849ED69ACD /* Release */ = {
@@ -927,6 +1068,79 @@
 			};
 			name = Debug;
 		};
+		B595767230BEE68D000BA36E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7L4359M6G7;
+				ENABLE_PREVIEWS = YES;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TacTechWatch;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.tactech.trainer.shahryar;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tactech.trainer.shahryar.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 27.2;
+			};
+			name = Debug;
+		};
+		B595767330BEE68D000BA36E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7L4359M6G7;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TacTechWatch;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.tactech.trainer.shahryar;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tactech.trainer.shahryar.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 27.2;
+			};
+			name = Release;
+		};
 		E2D4E95DAACA0A68D3047105 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -997,6 +1211,15 @@
 			buildConfigurations = (
 				F5B8D59D97488C4F26DF1232 /* Debug */,
 				E2D4E95DAACA0A68D3047105 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B595767430BEE68D000BA36E /* Build configuration list for PBXNativeTarget "TacTechWatch Watch App" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B595767230BEE68D000BA36E /* Debug */,
+				B595767330BEE68D000BA36E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

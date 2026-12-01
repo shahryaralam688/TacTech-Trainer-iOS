@@ -6,6 +6,10 @@ struct TacTechApp: App {
     @State private var store = AppStore()
     @Environment(\.scenePhase) private var scenePhase
 
+    init() {
+        WatchSessionManager.shared.activate()
+    }
+
     var body: some Scene {
         WindowGroup {
             AppRootView()
@@ -42,3 +46,4 @@ extension Notification.Name {
     static let ttIncomingCallPush = Notification.Name("ttIncomingCallPush")
     static let ttRefreshIncomingCalls = Notification.Name("ttRefreshIncomingCalls")
 }
+

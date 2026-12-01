@@ -22,6 +22,18 @@ final class AppStore {
     var meals: [Meal] = []
     /// Meals the trainee repeats (server: eaten twice or more in 30 days). Refreshed when Nutrition opens and after a save.
     var frequentMeals: [FrequentMeal] = []
+    /// The trainee's own saved foods and the frequent meals they hid. Stored on this device, per user (see `AppStore+Meals`).
+    var savedCustomFoods: [SavedCustomFood] = []
+    /// Set after a meal is saved; the "meal logged" popup shows it and clears it.
+    var mealFeedback: TTMealFeedbackData?
+    /// Coach-designed meal plans: the trainer's list, and the trainee's active plan.
+    var trainerMealPlans: [MealPlanSummary] = []
+    var activeTraineeMealPlan: TraineeMealPlanResponse? = nil
+    /// Today's plan slots / supplements the trainee logged: slot (or item) id → the meal that was saved for it.
+    var planLoggedMeals: [String: String] = [:]
+    /// A saved-foods sync is running (one at a time).
+    @ObservationIgnored var isSyncingSavedFoods = false
+    var hiddenFrequentNames: Set<String> = []
     var feedback: [TrainerFeedback] = []
     var formReports: [FormReport] = []
     var foodCatalog: [FoodKnowledge] = SeedData.foodCatalog
@@ -703,6 +715,14 @@ final class AppStore {
         clearLocalSession()
     }
 
+    func deleteCurrentAccount() async throws {
+        try await APIClient.shared.deleteAccount()
+        await NotificationStore.shared.unregisterCurrentToken()
+        NotificationStore.shared.stop()
+        HumanCallStore.shared.stopMonitoring()
+        clearLocalSession()
+    }
+
     func user(forUserId userId: String) -> User? {
         users.first { $0.id == userId }
     }
@@ -737,6 +757,8 @@ final class AppStore {
             if let user = me.resolvedUser {
                 upsert(user.asUser())
                 session = Session(userId: user.id, role: user.role)
+                loadSavedFoods()
+                Task { await refreshSavedCustomFoods() }
             } else if session == nil {
                 throw AppError.unauthorized
             }
@@ -879,6 +901,8 @@ final class AppStore {
         )
         // Set session only after gate flags are known, then materialize UI flags immediately.
         session = Session(userId: response.user.id, role: response.user.role)
+        loadSavedFoods()
+        Task { await refreshSavedCustomFoods() }
         refreshAssessmentFlag()
         scheduleSaveOfflineSnapshot()
     }
@@ -1098,6 +1122,12 @@ final class AppStore {
         traineeAnalyticsById = [:]
         meals = []
         frequentMeals = []
+        savedCustomFoods = []
+        hiddenFrequentNames = []
+        mealFeedback = nil
+        trainerMealPlans = []
+        activeTraineeMealPlan = nil
+        planLoggedMeals = [:]
         feedback = []
         formReports = []
         macrosByKey = [:]

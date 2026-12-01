@@ -48,7 +48,7 @@ struct CoachCitationsSheet: View {
                 .padding(.top, TTModalSheetChrome.contentTopPadding)
                 .padding(.bottom, TTModalSheetChrome.contentBottomPadding)
             }
-            .background(Color(white: 0.97))
+            .background(TTColor.pageCanvas)
         }
         .ttHideSystemNavigationBar()
         .ttModalSheetPresentation(detents: [.medium, .large])

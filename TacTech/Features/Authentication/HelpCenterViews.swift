@@ -363,7 +363,7 @@ struct LiveChatView: View {
                     }
                 }
             }
-            .background(Color(white: 0.97))
+            .background(TTColor.pageCanvas)
             .clipShape(
                 UnevenRoundedRectangle(
                     topLeadingRadius: 28,

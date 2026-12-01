@@ -646,6 +646,10 @@ struct Meal: Identifiable, Codable, Hashable {
     /// "drink", "piece" or "plate" when known.
     var kind: String? = nil
     var detail: String? = nil
+    /// The foods of a meal saved from the Meal Tray (nil for single-item entries and older meals).
+    var items: [AnalyzedMealItem]? = nil
+    /// Set when the meal was logged against a coach's meal plan slot.
+    var mealPlanSlotId: String? = nil
 
     var isPlanned: Bool { status == "planned" }
 }

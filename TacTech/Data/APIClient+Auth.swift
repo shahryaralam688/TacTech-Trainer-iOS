@@ -378,6 +378,10 @@ extension APIClient {
         ) as EmptyResponse?
     }
 
+    func deleteAccount() async throws {
+        try await sendVoid(path: "/auth/me", method: .delete, body: EmptyBody())
+    }
+
     func submitAssessment(_ body: AssessmentBody) async throws {
         try await sendVoid(path: "/trainee/assessment", method: .post, body: body)
     }

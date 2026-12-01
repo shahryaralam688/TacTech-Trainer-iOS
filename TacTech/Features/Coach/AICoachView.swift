@@ -620,7 +620,7 @@ struct AICoachView: View {
         }
         .frame(width: width)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color(white: 0.97).ignoresSafeArea())
+        .background(TTColor.pageCanvas.ignoresSafeArea())
         .overlay(alignment: .trailing) {
             Rectangle()
                 .fill(Color.black.opacity(0.06))

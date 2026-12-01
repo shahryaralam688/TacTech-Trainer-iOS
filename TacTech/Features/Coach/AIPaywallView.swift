@@ -1,7 +1,7 @@
 import StoreKit
 import SwiftUI
 
-/// AI Coach Pro paywall (trainee + trainer) — StoreKit 2 purchase + server verify.
+/// TacTech AI Pro paywall (trainee + trainer) — StoreKit 2 purchase + server verify.
 struct AIPaywallView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -16,7 +16,7 @@ struct AIPaywallView: View {
     @State private var toast: TTToastMessage?
     @State private var loadError: String?
 
-    private let canvas = Color(white: 0.98)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
 
     private var activeCatalog: [BillingProduct] {
@@ -29,10 +29,13 @@ struct AIPaywallView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 TTModalSheetHeader(
-                    title: "AI Coach Pro",
+                    title: "TacTech AI Pro",
                     subtitle: "Unlimited coaching, form tips, and diet guidance",
-                    background: .white
-                )
+                    background: .white,
+                    showsBack: false
+                ) {
+                    TTSheetCloseButton { dismiss() }
+                }
 
                 if isLoading {
                     ProgressView()
@@ -73,7 +76,7 @@ struct AIPaywallView: View {
             .ttToast($toast, bottomInset: 28)
             .task { await load() }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("AI Coach Pro paywall")
+            .accessibilityLabel("TacTech AI Pro paywall")
         }
     }
 
@@ -82,7 +85,7 @@ struct AIPaywallView: View {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
                     .foregroundStyle(TTColor.actionOrange)
-                Text("Unlock AI Coach Pro")
+                Text("Unlock TacTech AI Pro")
                     .font(TTFont.heading(18))
             }
             Text("Get unlimited coaching replies, form tips, and diet guidance.")
@@ -141,10 +144,22 @@ struct AIPaywallView: View {
                     .foregroundStyle(TTColor.actionOrange)
             }
 
-            TTButton(title: "Subscribe", isLoading: busy) {
+            // Brand primary (orange), not the purple default of `TTButton`.
+            Button {
                 Task { await subscribe(item) }
+            } label: {
+                HStack(spacing: 8) {
+                    if busy { ProgressView().tint(.white) }
+                    Text("Subscribe").font(TTFont.workSans(16, weight: .semibold))
+                }
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 54)
+                .background(TTColor.actionOrange)
+                .clipShape(RoundedRectangle(cornerRadius: TTRadius.md, style: .continuous))
             }
-            .disabled(purchasingId != nil || isRestoring)
+            .buttonStyle(.plain)
+            .disabled(busy || purchasingId != nil || isRestoring)
             .accessibilityLabel("Subscribe, \(item.name), \(price)")
         }
         .padding(16)
@@ -223,7 +238,7 @@ struct AIPaywallView: View {
             case let .unlocked(me):
                 store.aiEntitlement = me
                 await store.refreshAIEntitlements()
-                toast = TTToastMessage(text: "AI Coach Pro unlocked", style: .success)
+                toast = TTToastMessage(text: "TacTech AI Pro unlocked", style: .success)
                 onUnlocked?()
                 dismiss()
             }

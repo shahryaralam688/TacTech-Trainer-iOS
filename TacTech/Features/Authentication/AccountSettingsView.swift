@@ -1,9 +1,9 @@
 import LocalAuthentication
 import SwiftUI
 import UIKit
+import UserNotifications
 
 enum AccountSettingsRoute: Hashable {
-    case profileSetup
     case notifications
     case personalInfo
     case coachContact
@@ -30,6 +30,9 @@ struct AccountSettingsView: View {
     @State private var showAIFreemiumInfo = false
     @State private var showSignOutConfirm = false
     @State private var isSigningOut = false
+    @State private var showCloseAccountConfirm = false
+    @State private var isDeletingAccount = false
+    @State private var deleteAccountError: String?
 
     private let charcoal = TTColor.charcoal
     private let orange = Color(red: 249 / 255, green: 115 / 255, blue: 22 / 255)
@@ -91,16 +94,13 @@ struct AccountSettingsView: View {
 
     private var generalSection: some View {
         settingsGroup(title: "General") {
-            navRow("Profile Setup", icon: "person.crop.circle.badge.plus", route: .profileSetup)
-            navRow("Notifications", icon: "bell", route: .notifications)
             navRow("Personal Information", icon: "person", route: .personalInfo)
+            navRow("Notifications", icon: "bell", route: .notifications)
             navRow(
                 store.session?.role == .trainee ? "Coach Contact" : "Client Contact",
                 icon: "phone",
-                badge: store.session?.role == .trainee ? "15+" : nil,
                 route: .coachContact
             )
-            restorePurchasesRow
             valueRow(
                 String(localized: "settings.language"),
                 icon: "flag",
@@ -112,7 +112,10 @@ struct AccountSettingsView: View {
             if Self.showsDarkModeRow {
                 toggleRow("Dark Mode", icon: "moon", isOn: $darkMode)
             }
-            valueRow("Linked Devices", icon: "applewatch", value: "Apple Watch", route: .linkedDevices)
+            // Trainee-only (health devices); no connection state is tracked yet, so the row just says "Manage".
+            if store.session?.role == .trainee {
+                valueRow("Linked Devices", icon: "applewatch", value: String(localized: "Manage"), route: .linkedDevices)
+            }
         }
     }
 
@@ -145,6 +148,7 @@ struct AccountSettingsView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Free versus Advanced AI info")
+            restorePurchasesRow
         }
     }
 
@@ -161,7 +165,7 @@ struct AccountSettingsView: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 8) {
-                            Text("AI Coach Pro")
+                            Text("TacTech AI Pro")
                                 .font(TTFont.workSans(16, weight: .semibold))
                                 .foregroundStyle(.black)
                             AIProBadge(
@@ -191,12 +195,12 @@ struct AccountSettingsView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("AI Coach Pro subscriber, \(ai.activeStatusLine)")
+            .accessibilityLabel("TacTech AI Pro subscriber, \(ai.activeStatusLine)")
         } else {
             Button {
                 store.presentAIPaywall()
             } label: {
-                settingsRowLabel(title: "AI Coach Pro", icon: "sparkles") {
+                settingsRowLabel(title: "TacTech AI Pro", icon: "sparkles") {
                     HStack(spacing: 8) {
                         Text("Not subscribed")
                             .font(TTFont.workSans(13, weight: .medium))
@@ -206,7 +210,7 @@ struct AccountSettingsView: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("AI Coach Pro, Not subscribed")
+            .accessibilityLabel("TacTech AI Pro, Not subscribed")
         }
     }
 
@@ -236,20 +240,20 @@ struct AccountSettingsView: View {
     }
 
     private var securitySection: some View {
-        settingsGroup(title: "Security & Privacy", badge: ("Beta", Color(red: 219 / 255, green: 234 / 255, blue: 254 / 255), Color(red: 37 / 255, green: 99 / 255, blue: 235 / 255))) {
+        settingsGroup(title: "Security & Privacy") {
             navRow("Main Security", icon: "lock", route: .mainSecurity)
             toggleRow("Enable Biometric", icon: "eye", isOn: $biometricEnabled) {
                 if biometricEnabled {
                     Task { await enableBiometrics() }
                 }
             }
-            navRow("Privacy Policy", icon: "doc.text", badge: "3+", route: .privacyPolicy)
+            navRow("Privacy Policy", icon: "doc.text", route: .privacyPolicy)
         }
     }
 
     private var helpSection: some View {
         settingsGroup(title: "Help & Support") {
-            navRow("About Us", icon: "plus.circle", route: .aboutUs)
+            navRow("About Us", icon: "info.circle", route: .aboutUs)
             navRow("Help Center", icon: "questionmark.circle", route: .helpCenter)
             navRow("Submit Feedback", icon: "bubble.left", route: .submitFeedback)
         }
@@ -273,7 +277,8 @@ struct AccountSettingsView: View {
             }
 
             Button {
-                // Placeholder — close account flow next.
+                deleteAccountError = nil
+                showCloseAccountConfirm = true
             } label: {
                 HStack {
                     Image(systemName: "trash")
@@ -289,6 +294,35 @@ struct AccountSettingsView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .buttonStyle(.plain)
+            .sheet(isPresented: $showCloseAccountConfirm) {
+                CloseAccountConfirmSheet(
+                    isDeleting: isDeletingAccount,
+                    errorMessage: deleteAccountError,
+                    onConfirm: {
+                        guard !isDeletingAccount else { return }
+                        isDeletingAccount = true
+                        deleteAccountError = nil
+                        Task {
+                            do {
+                                try await store.deleteCurrentAccount()
+                                isDeletingAccount = false
+                                showCloseAccountConfirm = false
+                            } catch {
+                                isDeletingAccount = false
+                                deleteAccountError = error.localizedDescription.isEmpty
+                                    ? String(localized: "Couldn’t delete account. Please try again.")
+                                    : error.localizedDescription
+                            }
+                        }
+                    },
+                    onCancel: {
+                        guard !isDeletingAccount else { return }
+                        showCloseAccountConfirm = false
+                    }
+                )
+                .interactiveDismissDisabled(isDeletingAccount)
+                .ttModalSheetPresentation(detents: [.height(520), .large], dragIndicator: .visible)
+            }
         }
     }
 
@@ -360,9 +394,6 @@ struct AccountSettingsView: View {
                         .clipShape(Capsule())
                 }
                 Spacer()
-                Image(systemName: "ellipsis")
-                    .font(TTFont.workSans(14, weight: .bold))
-                    .foregroundStyle(Color(white: 0.45))
             }
             VStack(spacing: 8) {
                 content()
@@ -445,8 +476,6 @@ struct AccountSettingsView: View {
     @ViewBuilder
     private func destination(for route: AccountSettingsRoute) -> some View {
         switch route {
-        case .profileSetup:
-            ProfileCompletionFlowView()
         case .personalInfo:
             PersonalInformationSettingsView()
         case .notifications:
@@ -456,7 +485,7 @@ struct AccountSettingsView: View {
         case .language:
             LanguageSettingsView()
         case .linkedDevices:
-            SettingsPlaceholderView(title: "Linked Devices", message: "Apple Watch and other devices.")
+            LinkedDevicesView()
         case .mainSecurity:
             SecuritySettingsView()
         case .privacyPolicy:
@@ -480,6 +509,116 @@ struct AccountSettingsView: View {
             .deviceOwnerAuthenticationWithBiometrics,
             localizedReason: "Enable biometrics for TacTech"
         )
+    }
+}
+
+// MARK: - Linked Devices (Apple Watch + temporary 5s notification test)
+
+private struct LinkedDevicesView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var statusMessage: String?
+    @State private var isScheduling = false
+
+    private let charcoal = Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255)
+    private let orange = Color(red: 249 / 255, green: 115 / 255, blue: 22 / 255)
+    private let rowBG = Color(white: 0.96)
+
+    var body: some View {
+        VStack(spacing: 0) {
+            TTDarkPageHeader(title: "Linked Devices") { dismiss() }
+
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "applewatch")
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundStyle(orange)
+                            .frame(width: 44, height: 44)
+                            .background(orange.opacity(0.12))
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Apple Watch")
+                                .font(TTFont.workSans(16, weight: .bold))
+                                .foregroundStyle(TTColor.ink)
+                            Text("Syncs active workouts and mirrors meal notifications.")
+                                .font(TTFont.workSans(13, weight: .regular))
+                                .foregroundStyle(TTColor.inkMuted)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(16)
+                    .background(rowBG)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+
+                    Button {
+                        Task { await scheduleTestNotification() }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if isScheduling {
+                                ProgressView().tint(.white)
+                            } else {
+                                Image(systemName: "bell.badge.fill")
+                                    .font(.system(size: 15, weight: .semibold))
+                                Text("Test Watch Notification (5s)")
+                                    .font(TTFont.workSans(15, weight: .semibold))
+                            }
+                        }
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(orange)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isScheduling)
+
+                    if let statusMessage {
+                        Text(statusMessage)
+                            .font(TTFont.workSans(13, weight: .medium))
+                            .foregroundStyle(TTColor.inkMuted)
+                            .padding(.horizontal, 4)
+                    }
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, 20)
+                .padding(.bottom, 28)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .ttTopRoundedSheet(radius: TTSheetChrome.pageTopRadius, fill: .white)
+        }
+        .background(charcoal.ignoresSafeArea(edges: .top))
+        .ttHideSystemNavigationBar()
+    }
+
+    @MainActor
+    private func scheduleTestNotification() async {
+        guard !isScheduling else { return }
+        isScheduling = true
+        defer { isScheduling = false }
+
+        let center = UNUserNotificationCenter.current()
+        do {
+            let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            guard granted else {
+                statusMessage = "Notifications are off — enable them in Settings to test on Watch."
+                return
+            }
+            let content = UNMutableNotificationContent()
+            content.title = "Meal Time 🍽️"
+            content.body = "Khane ka time ho gaya — apna meal log karein"
+            content.sound = .default
+
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
+            let request = UNNotificationRequest(
+                identifier: "tactech.watch.test.\(UUID().uuidString)",
+                content: content,
+                trigger: trigger
+            )
+            try await center.add(request)
+            statusMessage = "Notification scheduled — lock iPhone (⌘L) to see it on Watch"
+        } catch {
+            statusMessage = "Could not schedule notification: \(error.localizedDescription)"
+        }
     }
 }
 
@@ -1123,6 +1262,141 @@ private struct SignOutConfirmSheet: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.white)
+    }
+}
+
+private struct CloseAccountConfirmSheet: View {
+    let isDeleting: Bool
+    let errorMessage: String?
+    let onConfirm: () -> Void
+    let onCancel: () -> Void
+
+    @State private var confirmationText = ""
+
+    private let dangerRed = Color(red: 239 / 255, green: 68 / 255, blue: 68 / 255)
+    private let rowBG = Color(white: 0.96)
+
+    private var canDelete: Bool {
+        confirmationText.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == "DELETE"
+    }
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 16) {
+                HStack {
+                    Spacer()
+                    TTSheetCloseButton {
+                        onCancel()
+                    }
+                    .disabled(isDeleting)
+                    .opacity(isDeleting ? 0.4 : 1)
+                }
+                .padding(.top, 12)
+
+                ZStack {
+                    Circle()
+                        .fill(dangerRed.opacity(0.12))
+                        .frame(width: 52, height: 52)
+                    Image(systemName: "trash.fill")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(dangerRed)
+                }
+
+                VStack(spacing: 8) {
+                    Text("Delete your account?")
+                        .font(TTFont.workSans(20, weight: .bold))
+                        .foregroundStyle(TTColor.ink)
+                        .multilineTextAlignment(.center)
+
+                    Text("This permanently deletes your profile, workouts, meals, and coaching connections. This action cannot be undone.")
+                        .font(TTFont.workSans(14, weight: .regular))
+                        .foregroundStyle(TTColor.inkMuted)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(TTColor.inkMuted)
+                        .padding(.top, 1)
+                    Text("Any active App Store subscription must be cancelled separately in your Apple ID settings.")
+                        .font(TTFont.workSans(12, weight: .medium))
+                        .foregroundStyle(TTColor.inkMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(rowBG)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Type DELETE to confirm")
+                        .font(TTFont.workSans(13, weight: .semibold))
+                        .foregroundStyle(TTColor.ink)
+
+                    TextField("DELETE", text: $confirmationText)
+                        .font(TTFont.workSans(15, weight: .semibold))
+                        .foregroundStyle(TTColor.ink)
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .padding(.horizontal, 14)
+                        .frame(height: 48)
+                        .background(rowBG)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .strokeBorder(canDelete ? dangerRed.opacity(0.6) : TTColor.ink.opacity(0.08), lineWidth: 1)
+                        )
+                        .disabled(isDeleting)
+                }
+
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(TTFont.workSans(13, weight: .medium))
+                        .foregroundStyle(dangerRed)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                VStack(spacing: 10) {
+                    Button(action: onConfirm) {
+                        Group {
+                            if isDeleting {
+                                ProgressView().tint(.white)
+                            } else {
+                                Text("Delete Account")
+                                    .font(TTFont.workSans(16, weight: .semibold))
+                            }
+                        }
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .background(canDelete ? dangerRed : dangerRed.opacity(0.35))
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canDelete || isDeleting)
+
+                    Button(action: onCancel) {
+                        Text("Cancel")
+                            .font(TTFont.workSans(15, weight: .semibold))
+                            .foregroundStyle(TTColor.ink)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 48)
+                            .background(rowBG)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isDeleting)
+                }
+                .padding(.top, 4)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 20)
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.white)
     }

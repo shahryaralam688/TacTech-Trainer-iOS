@@ -66,6 +66,8 @@ struct NutCaptureContent: View {
     let close: (_ after: (() -> Void)?) -> Void
     let onSaved: (TTToastMessage) -> Void
     let onSearch: () -> Void
+    /// Inside the Add food sheet: back to the choose step.
+    var onBack: (() -> Void)? = nil
 
     private enum Phase: Equatable {
         case checkingBarcode, collecting, disclosure, analyzing, readingLabel, notFound(String), tray
@@ -101,7 +103,11 @@ struct NutCaptureContent: View {
             case .readingLabel: readingLabel
             case .notFound(let message): notFound(message)
             case .tray:
-                NutMealTrayContent(items: trayItems, mealTag: trayTag, source: traySource, heroPhoto: photos.first, close: close, onSaved: onSaved)
+                NutMealTrayContent(
+                    items: trayItems, mealTag: trayTag, source: traySource, heroPhoto: photos.first, close: close, onSaved: onSaved,
+                    // Photos and the note stay as they are; Analyze runs again from the Add photos step.
+                    onBack: { withAnimation(.easeInOut(duration: 0.2)) { phase = .collecting } }
+                )
             }
         }
         .task { await start() }
@@ -177,9 +183,13 @@ struct NutCaptureContent: View {
 
     private var collecting: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Add photos")
-                .font(TTFont.workSans(20, weight: .bold)).foregroundStyle(TTColor.ink)
-                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 4) {
+                if let onBack { TTSheetBackButton(action: onBack) }
+                Text("Add photos")
+                    .font(TTFont.workSans(20, weight: .bold)).foregroundStyle(TTColor.ink)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .padding(.leading, onBack == nil ? 0 : -8)
             Text("Add up to 5 photos of the same meal.")
                 .font(TTFont.body(14)).foregroundStyle(NutStyle.mute)
                 .padding(.top, 2).padding(.bottom, 8)
@@ -444,41 +454,4 @@ struct NutCaptureContent: View {
 extension Notification.Name {
     /// A meal was saved outside the Nutrition screen (Home, + menu).
     static let ttMealSaved = Notification.Name("ttMealSaved")
-}
-
-/// Home and the + menu: the same Add photos → barcode / AI → Review your meal flow as Nutrition, in a normal sheet.
-struct TTMealPhotoFlowSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let image: UIImage
-    var onSaved: (TTToastMessage) -> Void
-    /// "Search" on the not-found screen: called after this sheet has closed.
-    var onSearch: (() -> Void)? = nil
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Capsule().fill(Color(red: 212 / 255, green: 212 / 255, blue: 216 / 255))
-                .frame(width: 40, height: 5).padding(.top, 8).padding(.bottom, 10)
-                .accessibilityHidden(true)
-            ScrollView {
-                NutCaptureContent(
-                    firstPhoto: image,
-                    close: { after in dismiss(); after?() },
-                    onSaved: { toast in
-                        NotificationCenter.default.post(name: .ttMealSaved, object: nil)
-                        onSaved(toast)
-                    },
-                    onSearch: {
-                        dismiss()
-                        if let onSearch {
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onSearch() }
-                        }
-                    }
-                )
-                .padding(.horizontal, 18)
-                .padding(.bottom, 24)
-            }
-            .scrollDismissesKeyboard(.interactively)
-        }
-        .background(Color.white.ignoresSafeArea())
-    }
 }

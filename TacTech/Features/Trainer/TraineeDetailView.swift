@@ -104,7 +104,7 @@ struct TraineeDetailView: View {
     /// (the server only stops reporting a session after 4 hours of silence).
     private static let staleLiveAfter: TimeInterval = 30 * 60
 
-    private let canvas = Color(white: 0.97)
+    private let canvas = TTColor.pageCanvas
     private let cardFill = Color(red: 243 / 255, green: 243 / 255, blue: 244 / 255)
 
     private var displayName: String {
@@ -306,21 +306,24 @@ struct TraineeDetailView: View {
         VStack(alignment: .leading, spacing: 10) {
             actionRow
 
-            Picker("Profile section", selection: Binding(
-                get: { selectedTab },
-                set: { newValue in
-                    // Every tab change returns to the top (same scrollTo approach as the Plans list).
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        selectedTab = newValue
-                        proxy.scrollTo("profileTop", anchor: .top)
-                    }
-                }
-            )) {
-                ForEach(TraineeProfileTab.allCases) { tab in
-                    Text(tab.title).tag(tab)
-                }
+            // Same collapsing pill as the Workout and Nutrition screens: shrinks on scroll down, expands back on scroll up.
+            TTHeaderCollapseReader { p in
+                TTSegmentedPill(
+                    items: TraineeProfileTab.allCases,
+                    selection: Binding(
+                        get: { selectedTab },
+                        set: { newValue in
+                            // Every tab change returns to the top (same scrollTo approach as the Plans list).
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                selectedTab = newValue
+                                proxy.scrollTo("profileTop", anchor: .top)
+                            }
+                        }
+                    ),
+                    title: { $0.title },
+                    collapse: p
+                )
             }
-            .pickerStyle(.segmented)
         }
         .padding(.horizontal, 16)
         .padding(.top, 10)
@@ -1523,6 +1526,9 @@ struct TraineeDetailView: View {
 
         return VStack(alignment: .leading, spacing: 12) {
             TTWeekStrip(selected: $selectedDay)
+
+            // The coach's meal plan for this day (or a prompt to assign one).
+            TraineeMealAdherenceCard(traineeId: trainee.id, date: selectedDay)
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .center, spacing: 8) {

@@ -9,7 +9,11 @@ import Vision
 // Phase 1: header, Today | History switch, search row, Today (ring, Planned, Eaten), add/edit sheet,
 // goal sheet, "Food scan" sheet. History body and the camera/analyze flow come in the next phases.
 
-enum NutTab { case today, history }
+enum NutTab: CaseIterable, Identifiable {
+    case today, history
+    var id: Self { self }
+    var title: LocalizedStringKey { self == .today ? "Today" : "History" }
+}
 
 private struct NutPhotoDraft: Identifiable, Equatable {
     let id = UUID()
@@ -29,6 +33,8 @@ private enum NutPanelKind: Identifiable, Equatable {
     case edit(Meal)
     case goal
     case soon
+    /// One of the coach's meal slots (pre-filled tray); the meal is set when it was already logged.
+    case planSlot(MealPlanSlot, Meal?)
 
     var id: String {
         switch self {
@@ -39,6 +45,7 @@ private enum NutPanelKind: Identifiable, Equatable {
         case .edit(let meal): "edit-\(meal.id)"
         case .goal: "goal"
         case .soon: "soon"
+        case .planSlot(let slot, _): "slot-\(slot.id)"
         }
     }
 }
@@ -83,17 +90,17 @@ struct NutritionView: View {
     @State var loadedHistoryDays = 0
 
     @State private var showCamera = false
+    @State private var showPlateExplorer = false
     @State private var showPhotoLibrary = false
     @State private var capturedPhoto: UIImage?
     @State private var libraryItem: PhotosPickerItem?
     @State private var pendingPhotoPanel: NutPanelKind?
     /// The next photo from the header scanner is a nutrition label.
-    @State private var labelScanPending = false
 
     @Namespace private var searchNS
     @State private var showSearch = false
 
-    private let canvas = Color.white
+    private let canvas = TTColor.pageCanvas
 
     var body: some View {
         NavigationStack {
@@ -145,6 +152,11 @@ struct NutritionView: View {
             .ttToast($toast)
             .task(id: traineeId) { await loadToday() }
             .task { await store.refreshFrequentMeals() }
+            .task {
+                store.loadPlanLogs()
+                await store.loadActiveTraineeMealPlan()
+            }
+            .task { await store.refreshSavedCustomFoods() }
             .onChange(of: traineeId) { _, _ in
                 invalidateHistoryCache()
             }
@@ -170,8 +182,7 @@ struct NutritionView: View {
             .onChange(of: capturedPhoto) { _, newValue in
                 guard let image = newValue else { return }
                 capturedPhoto = nil
-                let next = NutPanelKind.photo(NutPhotoDraft(image: image, isLabel: labelScanPending))
-                labelScanPending = false
+                let next = NutPanelKind.photo(NutPhotoDraft(image: image))
                 if showCamera {
                     pendingPhotoPanel = next
                 } else {
@@ -184,8 +195,7 @@ struct NutritionView: View {
                     defer { libraryItem = nil }
                     if let data = try? await item.loadTransferable(type: Data.self),
                        let image = UIImage(data: data) {
-                        let next = NutPanelKind.photo(NutPhotoDraft(image: image, isLabel: labelScanPending))
-                        labelScanPending = false
+                        let next = NutPanelKind.photo(NutPhotoDraft(image: image))
                         if showPhotoLibrary {
                             pendingPhotoPanel = next
                         } else {
@@ -216,7 +226,7 @@ struct NutritionView: View {
         }
     }
 
-    // MARK: Header ("Nutrition" + label scanner)
+    // MARK: Header ("Nutrition")
 
     private func header(progress: CGFloat) -> some View {
         let p = min(1, max(0, progress))
@@ -228,19 +238,32 @@ struct NutritionView: View {
                 .minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
-            Menu {
-                Button { labelScanPending = true; openMealCameraOrFallback() } label: { Text("Take photo") }
-                Button { labelScanPending = true; showPhotoLibrary = true } label: { Text("Choose photo") }
-            } label: {
-                TTIcon(icon: .scan1, size: 22 - 2 * p)
+            // Plate Explorer: a standalone photo inspector (never logs anything).
+            Button { showPlateExplorer = true } label: {
+                Image(systemName: "viewfinder")
+                    .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(.white)
-                    .frame(width: 44 - 4 * p, height: 44 - 4 * p)
-                    .background(Color(white: 0.17))
-                    .clipShape(RoundedRectangle(cornerRadius: 14 - 2 * p, style: .continuous))
-                    .frame(minWidth: 44, minHeight: 44)
+                    .frame(width: 38, height: 38)
+                    .background(Color.white.opacity(0.14), in: Circle())
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel("Scan nutrition label")
+            .buttonStyle(.plain)
+            .accessibilityLabel("Plate Explorer")
+            .fullScreenCover(isPresented: $showPlateExplorer) {
+                PlateExplorerView { saved in
+                    // Same "meal logged" popup the other logging paths use (shown once the explorer is gone).
+                    let eatenToday = store.meals(for: saved.traineeId, on: Date()).filter { !$0.isPlanned }.reduce(0) { $0 + $1.macros.calories }
+                    store.mealFeedback = TTMealFeedbackData(
+                        mealName: saved.name,
+                        addedKcal: saved.macros.calories,
+                        eatenTodayKcal: eatenToday,
+                        goalKcal: store.currentTrainee?.dailyCalorieTarget ?? 0,
+                        isPlanned: false,
+                        plannedTimeText: nil
+                    )
+                }
+            }
         }
         .padding(.horizontal, TTSpace.screen)
         .padding(.top, 14 - 4 * p)
@@ -254,70 +277,53 @@ struct NutritionView: View {
     // MARK: Sticky bar (Today | History only)
 
     private var stickyBar: some View {
-        tabSwitch
-        .padding(.horizontal, 16)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-        .background(Color.white)
-        .frame(maxWidth: .infinity)
-    }
-
-    private var tabSwitch: some View {
-        HStack(spacing: 0) {
-            tabButton("Today", .today)
-            tabButton("History", .history)
-        }
-        .padding(3)
-        .background(alignment: .leading) {
-            GeometryReader { geo in
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color.white)
-                    .shadow(color: .black.opacity(0.16), radius: 1.5, y: 1)
-                    .frame(width: (geo.size.width - 6) / 2, height: geo.size.height - 6)
-                    .offset(x: 3 + (tab == .history ? (geo.size.width - 6) / 2 : 0), y: 3)
-                    .animation(reduceMotion ? nil : NutStyle.ease, value: tab)
+        // Same collapsing pill as the Workout screen, driven by this header's own 0…1 collapse progress.
+        TTHeaderCollapseReader { p in
+            TTSegmentedPill(
+                items: NutTab.allCases,
+                selection: Binding(get: { tab }, set: { newValue in if tab != newValue { tab = newValue } }),
+                title: { $0.title },
+                collapse: p
+            )
+            .padding(.horizontal, 16)
+            .padding(.top, 8 + 6 * (1 - p))
+            .padding(.bottom, 8 + 2 * (1 - p))
+            // Hairline once the list scrolls under the bar.
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(TTColor.ink.opacity(0.08)).frame(height: 1).opacity(p > 0.02 ? 1 : 0)
             }
         }
-        .background(NutStyle.track)
-        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .accessibilityElement(children: .contain)
-    }
-
-    private func tabButton(_ title: LocalizedStringKey, _ value: NutTab) -> some View {
-        Button {
-            guard tab != value else { return }
-            tab = value
-        } label: {
-            Text(title)
-                .font(TTFont.workSans(15, weight: tab == value ? .semibold : .medium))
-                .foregroundStyle(tab == value ? Color(white: 0.07) : Color(red: 85 / 255, green: 85 / 255, blue: 91 / 255))
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(tab == value ? .isSelected : [])
+        .background(canvas)
+        .frame(maxWidth: .infinity)
     }
 
     private var searchRow: some View {
         HStack(spacing: 8) {
             TTSearchEntryPill(
-                placeholder: String(localized: "Add food or drink"),
+                placeholder: String(localized: "Search or add food"),
+                style: .onCanvas,
                 namespace: searchNS
             ) {
-                showSearch = true
+                // Same Add food panel as Home and the + menu: capture, Search, FREQUENT (+) and RECENT.
+                openPanel(.add)
             }
 
             Button {
                 openMealCameraOrFallback()
             } label: {
-                TTIcon(icon: .camera1, size: 20)
-                    .foregroundStyle(.white)
-                    .frame(width: 48, height: 48)
-                    .background(NutStyle.orange)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                HStack(spacing: 6) {
+                    Image(systemName: "camera.viewfinder").font(.system(size: 20, weight: .semibold))
+                    Text("Scan").font(TTFont.workSans(15, weight: .semibold))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .frame(height: 48)
+                .background(NutStyle.orange)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .fixedSize()
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Add food photo")
+            .accessibilityLabel("Scan food, barcode, or label")
         }
         .frame(height: 48)
     }
@@ -391,9 +397,17 @@ struct NutritionView: View {
                 TTLoadError(title: "Couldn’t load your meals") { Task { await loadToday() } }
                     .padding(.top, 24)
             } else {
+                let coachPlan = store.activeTraineeMealPlan?.plan != nil
+                // Meals logged against a coach slot show inside the plan card; everything else stays in the list.
+                let linked = Dictionary(
+                    eaten.compactMap { meal in meal.mealPlanSlotId.map { ($0, meal) } },
+                    uniquingKeysWith: { a, b in a.eatenAt > b.eatenAt ? a : b }
+                )
                 VStack(alignment: .leading, spacing: 0) {
+                    // The ring card still counts ALL eaten meals (slots, supplements, extras).
                     todayCard(eaten: eaten, planned: planned)
-                    listsSection(planned: planned, eaten: eaten)
+                    TraineeMealPlanSection(loggedMealsBySlotId: linked, onSelectSlot: { slot, meal in openPanel(.planSlot(slot, meal)) })
+                    listsSection(planned: planned, eaten: coachPlan ? eaten.filter { $0.mealPlanSlotId == nil } : eaten, coachPlan: coachPlan)
                 }
             }
         }
@@ -412,6 +426,10 @@ struct NutritionView: View {
         // TODO: the backend has no protein/carbs/fat targets (only the calorie goal). The bars show each macro's
         // share of the grams eaten instead of "x / target".
         let macroSum = max(prot + carb + fat, 0.0001)
+        // With a coach plan that sets protein / carbs / fat targets, the bars fill against those targets.
+        let plan = store.activeTraineeMealPlan?.plan
+        let tProt = plan?.targetProteinG ?? 0, tCarb = plan?.targetCarbsG ?? 0, tFat = plan?.targetFatG ?? 0
+        let hasTargets = tProt > 0 && tCarb > 0 && tFat > 0
 
         return ZStack(alignment: .topTrailing) {
             VStack(alignment: .leading, spacing: 0) {
@@ -442,9 +460,9 @@ struct NutritionView: View {
                 }
                 .padding(.top, 8)
                 HStack(spacing: 10) {
-                    macroBar("Protein", value: prot, share: prot / macroSum)
-                    macroBar("Carbs", value: carb, share: carb / macroSum)
-                    macroBar("Fat", value: fat, share: fat / macroSum)
+                    macroBar("Protein", value: prot, share: hasTargets ? min(1, prot / tProt) : prot / macroSum, target: hasTargets ? tProt : nil)
+                    macroBar("Carbs", value: carb, share: hasTargets ? min(1, carb / tCarb) : carb / macroSum, target: hasTargets ? tCarb : nil)
+                    macroBar("Fat", value: fat, share: hasTargets ? min(1, fat / tFat) : fat / macroSum, target: hasTargets ? tFat : nil)
                 }
                 .padding(.top, 14)
             }
@@ -475,12 +493,16 @@ struct NutritionView: View {
         return t
     }
 
-    private func macroBar(_ title: LocalizedStringKey, value: Double, share: Double) -> some View {
+    private func macroBar(_ title: LocalizedStringKey, value: Double, share: Double, target: Double? = nil) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text(title)
                 Spacer(minLength: 2)
-                Text(verbatim: "\(Int(value.rounded())) g")
+                if let target {
+                    Text(verbatim: "\(Int(value.rounded()))/\(Int(target.rounded()))g")
+                } else {
+                    Text(verbatim: "\(Int(value.rounded())) g")
+                }
             }
             .font(TTFont.workSans(12, weight: .regular))
             .monospacedDigit()
@@ -500,28 +522,107 @@ struct NutritionView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func listsSection(planned: [Meal], eaten: [Meal]) -> some View {
+    /// First meal of the day (nothing planned, nothing eaten): one inviting card instead of two empty sections.
+    private var firstMealCard: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "camera.viewfinder")
+                .font(.system(size: 26, weight: .semibold))
+                .foregroundStyle(NutStyle.accentText)
+                .frame(width: 56, height: 56)
+                .background(NutStyle.orange.opacity(0.14))
+                .clipShape(Circle())
+                .accessibilityHidden(true)
+            Text("Log your first meal")
+                .font(TTFont.workSans(18, weight: .bold))
+                .foregroundStyle(TTColor.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text("Scan a plate, read a label, or search any food.")
+                .font(TTFont.body(14))
+                .foregroundStyle(NutStyle.mute)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                Button { openMealCameraOrFallback() } label: {
+                    Text("Scan food")
+                        .font(TTFont.workSans(15, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(NutStyle.orange)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                Button { openPanel(.add) } label: {
+                    Text("Search or add")
+                        .font(TTFont.workSans(15, weight: .semibold))
+                        .foregroundStyle(TTColor.ink)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(TTColor.pageCanvas)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(NutStyle.line, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.top, 4)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity)
+        .background(TTColor.surface)
+        .clipShape(RoundedRectangle(cornerRadius: TTCardTokens.corner, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: TTCardTokens.corner, style: .continuous)
+                .strokeBorder(TTColor.ink.opacity(0.06), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.035), radius: 6, y: 2)
+        .padding(.top, 14)
+    }
+
+    @ViewBuilder
+    private func listsSection(planned: [Meal], eaten: [Meal], coachPlan: Bool = false) -> some View {
+        if planned.isEmpty && eaten.isEmpty {
+            // With a coach plan the plan card already tells what to do next.
+            if !coachPlan { firstMealCard }
+        } else {
+            plannedAndEatenLists(planned: planned, eaten: eaten, coachPlan: coachPlan)
+        }
+    }
+
+    private func plannedAndEatenLists(planned: [Meal], eaten: [Meal], coachPlan: Bool) -> some View {
         let pl = planned.reduce(0) { $0 + $1.macros.calories }
         let e = eaten.reduce(0) { $0 + $1.macros.calories }
         return VStack(alignment: .leading, spacing: 0) {
-            sectionTitle("Planned", trailing: pl > 0 ? Text("+\(pl) kcal") : nil)
-            if planned.isEmpty {
-                Text("Nothing planned. Use search, then choose Plan it.")
-                    .font(TTFont.body(14)).foregroundStyle(NutStyle.mute)
-                    .padding(.horizontal, 2).padding(.bottom, 10)
-            } else {
-                ForEach(Array(planned.enumerated()), id: \.element.id) { i, meal in
-                    entryRow(meal, first: i == 0)
+            if !coachPlan || !planned.isEmpty {
+                sectionTitle("Planned", trailing: pl > 0 ? Text("+\(pl) kcal") : nil)
+                if planned.isEmpty {
+                    Text("Nothing planned. Use search, then choose Plan it.")
+                        .font(TTFont.body(14)).foregroundStyle(NutStyle.mute)
+                        .padding(.horizontal, 2).padding(.bottom, 10)
+                } else {
+                    ForEach(Array(planned.enumerated()), id: \.element.id) { i, meal in
+                        entryRow(meal, first: i == 0)
+                    }
                 }
             }
-            sectionTitle("Eaten today", trailing: Text("\(e) kcal"))
-            if eaten.isEmpty {
-                Text("Nothing logged yet.")
-                    .font(TTFont.body(14)).foregroundStyle(NutStyle.mute)
-                    .padding(.horizontal, 2).padding(.bottom, 10)
-            } else {
-                ForEach(Array(eaten.enumerated()), id: \.element.id) { i, meal in
-                    entryRow(meal, first: i == 0)
+            if !coachPlan || !eaten.isEmpty {
+                sectionTitle(coachPlan ? "Extra logged today" : "Eaten today", trailing: Text("\(e) kcal"))
+                if eaten.isEmpty {
+                    Text("Nothing logged yet.")
+                        .font(TTFont.body(14)).foregroundStyle(NutStyle.mute)
+                        .padding(.horizontal, 2).padding(.bottom, 10)
+                } else if coachPlan {
+                    // Matches the "Coach's Plan" card above.
+                    VStack(spacing: 0) {
+                        ForEach(Array(eaten.enumerated()), id: \.element.id) { i, meal in
+                            entryRow(meal, first: i == 0)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .background(TTColor.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(TTColor.ink.opacity(0.06), lineWidth: 1))
+                } else {
+                    ForEach(Array(eaten.enumerated()), id: \.element.id) { i, meal in
+                        entryRow(meal, first: i == 0)
+                    }
                 }
             }
         }
@@ -666,7 +767,7 @@ struct NutritionView: View {
 
     private func restore(_ meal: Meal) async {
         do {
-            try await store.saveMeal(meal)
+            try await store.saveMeal(meal, items: meal.items?.map(\.asBody), announces: false)
             invalidateHistoryCache()
         } catch {
             toast = errorToast(error, fallback: "Couldn’t save entry")
@@ -742,12 +843,27 @@ struct NutritionView: View {
                 onSaved: { toast = $0; invalidateHistoryCache() },
                 onSearch: { close { openPanel(.add) } }
             )
+        case .edit(let meal) where !(meal.items ?? []).isEmpty:
+            // Saved from the Meal Tray: edit its foods there (Save changes / Delete entry).
+            NutMealTrayContent(
+                items: (meal.items ?? []).map { NutTrayBuilder.item(from: $0) },
+                mealTag: nil, source: meal.source, heroPhoto: nil, close: close,
+                onSaved: { toast = $0; invalidateHistoryCache() },
+                editing: meal,
+                onDelete: { m in Task { await delete(m) } }
+            )
         case .edit(let meal):
             NutritionEntryContent(editing: meal, close: close, onSaved: { toast = $0; invalidateHistoryCache() }, onDelete: { m in Task { await delete(m) } })
         case .goal:
             NutritionGoalContent(close: close, onSaved: { toast = $0; invalidateHistoryCache() })
         case .soon:
             NutritionSoonContent(close: close)
+        case .planSlot(let slot, let meal):
+            NutMealTrayContent.forPlanSlot(
+                slot, existingMeal: meal, close: close,
+                onSaved: { toast = $0; invalidateHistoryCache() },
+                onDelete: { m in Task { await delete(m) } }
+            )
         }
     }
 }

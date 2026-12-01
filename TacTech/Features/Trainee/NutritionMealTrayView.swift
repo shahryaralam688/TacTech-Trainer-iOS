@@ -46,19 +46,11 @@ enum NutTrust: String {
     init(raw: String?) { self = NutTrust(rawValue: raw ?? "") ?? .aiEstimate }
 
     var title: LocalizedStringKey {
-        switch self {
-        case .verifiedLabel: "Verified Label"
-        case .databaseMatch: "Database Match"
-        case .aiEstimate: "AI Estimate"
-        }
+        "Recommended"
     }
 
     var tint: Color {
-        switch self {
-        case .verifiedLabel: Color(red: 22 / 255, green: 101 / 255, blue: 52 / 255)
-        case .databaseMatch: Color(red: 30 / 255, green: 64 / 255, blue: 175 / 255)
-        case .aiEstimate: Color(red: 194 / 255, green: 65 / 255, blue: 12 / 255)
-        }
+        TTColor.actionOrange
     }
 }
 
@@ -248,6 +240,24 @@ enum NutTrayBuilder {
             item.initialModifier = index
             item.modifier = index
         }
+        return item
+    }
+
+    /// A coach's plan item as a tray item: the planned kcal / P / C / F exactly, shown with the planned quantity.
+    static func item(fromPlanItem p: MealPlanItem) -> NutTrayItem {
+        let weighed = ["g", "ml"].contains(p.unit)
+        let grams = max(weighed ? p.quantity : 100, 1)
+        var item = NutTrayItem(
+            name: p.name,
+            searchKey: nil,
+            category: p.unit == "ml" ? .drink : .plate,
+            baseGrams: grams,
+            base: NutNutrition(kcal: Double(p.kcal), p: p.proteinG, c: p.carbsG, f: p.fatG, fiber: 0),
+            aiPortionLabel: "\(p.quantity.formatted(.number.precision(.fractionLength(0...1)))) \(p.unit)",
+            trust: p.foodReferenceId == nil ? .aiEstimate : .databaseMatch,
+            confidence: nil
+        )
+        if item.category == .drink { item.ml = grams }
         return item
     }
 
@@ -466,12 +476,28 @@ struct NutTrayCard: View {
 /// Review screen: live totals, one card per food, status, time and save.
 struct NutMealTrayContent: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let source: String
     let heroPhoto: UIImage?
     let close: (_ after: (() -> Void)?) -> Void
     let onSaved: (TTToastMessage) -> Void
+    /// Edit mode: the saved meal being changed (nil = a new meal from the photo / frequent flow).
+    var editing: Meal? = nil
+    var onDelete: ((Meal) -> Void)? = nil
+    /// From the photo / label capture flow only: back to the "Add photos" step.
+    var onBack: (() -> Void)? = nil
+    /// The coach's meal slot this tray logs (pre-filled foods, match banner, optional photo for the coach).
+    var planSlot: MealPlanSlot? = nil
 
     @State private var items: [NutTrayItem]
+    // Plan-slot photo for the coach (optional). Attaching one never changes the pre-filled foods.
+    @State private var attachedPhoto: UIImage?
+    @State private var removedExistingPhoto = false
+    @State private var showPhotoCamera = false
+    @State private var showPhotoLibrary = false
+    @State private var photoLibraryItem: PhotosPickerItem?
+    @State private var detecting = false
+    @State private var confirmDetect = false
     @State private var status = "eaten"
     @State private var now: Date
     @State private var time: Date
@@ -489,17 +515,40 @@ struct NutMealTrayContent: View {
 
     init(
         items: [NutTrayItem], mealTag: String?, source: String, heroPhoto: UIImage?,
-        close: @escaping (_ after: (() -> Void)?) -> Void, onSaved: @escaping (TTToastMessage) -> Void
+        close: @escaping (_ after: (() -> Void)?) -> Void, onSaved: @escaping (TTToastMessage) -> Void,
+        editing: Meal? = nil, onDelete: ((Meal) -> Void)? = nil, onBack: (() -> Void)? = nil,
+        planSlot: MealPlanSlot? = nil
     ) {
+        self.onBack = onBack
+        self.planSlot = planSlot
         _items = State(initialValue: items)
         let opened = Date()
         _now = State(initialValue: opened)
-        _time = State(initialValue: opened)
+        _time = State(initialValue: editing?.eatenAt ?? opened)
+        _status = State(initialValue: editing?.isPlanned == true ? "planned" : "eaten")
+        self.editing = editing
+        self.onDelete = onDelete
         _mealTag = State(initialValue: mealTag)
         self.source = source
         self.heroPhoto = heroPhoto
         self.close = close
         self.onSaved = onSaved
+    }
+
+    /// The coach's slot as a tray: pre-filled from the saved meal when editing, else from the slot's own items.
+    static func forPlanSlot(
+        _ slot: MealPlanSlot, existingMeal: Meal?,
+        close: @escaping (_ after: (() -> Void)?) -> Void, onSaved: @escaping (TTToastMessage) -> Void,
+        onDelete: ((Meal) -> Void)? = nil, onBack: (() -> Void)? = nil
+    ) -> NutMealTrayContent {
+        let fromMeal = (existingMeal?.items ?? []).map { NutTrayBuilder.item(from: $0) }
+        let trayItems = fromMeal.isEmpty
+            ? slot.items.sorted { $0.sortOrder < $1.sortOrder }.map { NutTrayBuilder.item(fromPlanItem: $0) }
+            : fromMeal
+        return NutMealTrayContent(
+            items: trayItems, mealTag: nil, source: "log", heroPhoto: nil, close: close, onSaved: onSaved,
+            editing: existingMeal, onDelete: onDelete, onBack: onBack, planSlot: slot
+        )
     }
 
     private var totals: NutNutrition {
@@ -511,9 +560,16 @@ struct NutMealTrayContent: View {
 
     private var goal: Int { store.currentTrainee?.dailyCalorieTarget ?? 0 }
 
+    private var saveTitle: LocalizedStringKey {
+        if saving { return "Saving…" }
+        if let planSlot { return editing == nil ? "Save \(planSlot.title)" : "Update \(planSlot.title)" }
+        return editing == nil ? "Save meal" : "Save changes"
+    }
+
     private var eatenKcalToday: Int {
         guard let id = store.currentTrainee?.id else { return 0 }
-        return store.meals(for: id, on: Date()).filter { !$0.isPlanned }.reduce(0) { $0 + $1.macros.calories }
+        // Editing: this meal's own calories are already part of today's total.
+        return store.meals(for: id, on: Date()).filter { !$0.isPlanned && $0.id != editing?.id }.reduce(0) { $0 + $1.macros.calories }
     }
 
     private var endOfDay: Date {
@@ -522,12 +578,23 @@ struct NutMealTrayContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Review your meal")
-                .font(TTFont.workSans(20, weight: .bold)).foregroundStyle(TTColor.ink)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.bottom, 10)
+            HStack(spacing: 4) {
+                if let onBack {
+                    TTSheetBackButton(accessibilityLabel: planSlot == nil ? "Back to photos" : "Back", action: onBack)
+                        .disabled(saving)
+                }
+                Group {
+                    if let planSlot { Text(verbatim: planSlot.title) } else { Text(editing == nil ? "Review your meal" : "Edit meal") }
+                }
+                    .font(TTFont.workSans(20, weight: .bold)).foregroundStyle(TTColor.ink)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .padding(.leading, onBack == nil ? 0 : -8)
+            .padding(.bottom, 10)
 
             summaryCard
+
+            if planSlot != nil { photoStrip.padding(.top, 12) }
 
             VStack(spacing: 10) {
                 ForEach($items) { $item in
@@ -548,14 +615,16 @@ struct NutMealTrayContent: View {
 
             addMissingItem
 
-            HStack(spacing: 0) {
-                seg("Ate it", on: status == "eaten") { setStatus("eaten") }
-                seg("Plan it", on: status == "planned") { setStatus("planned") }
+            if planSlot == nil {
+                HStack(spacing: 0) {
+                    seg("Ate it", on: status == "eaten") { setStatus("eaten") }
+                    seg("Plan it", on: status == "planned") { setStatus("planned") }
+                }
+                .padding(3)
+                .background(NutStyle.track)
+                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .padding(.top, 14).padding(.bottom, 6)
             }
-            .padding(3)
-            .background(NutStyle.track)
-            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .padding(.top, 14).padding(.bottom, 6)
 
             HStack {
                 Text(verbatim: (Calendar.current.isDate(time, equalTo: now, toGranularity: .minute) ? "\(String(localized: "Now")) · " : "")
@@ -573,13 +642,180 @@ struct NutMealTrayContent: View {
                 Text(verbatim: errorText).font(TTFont.body(13)).foregroundStyle(NutStyle.danger).padding(.top, 4)
             }
 
-            nutPanelButton(saving ? "Saving…" : "Save meal", style: .primary, loading: saving) { save() }
+            nutPanelButton(saveTitle, style: .primary, loading: saving) { save() }
                 .disabled(saving || items.isEmpty)
                 .opacity(items.isEmpty ? 0.4 : 1)
                 .padding(.top, 10)
-            nutPanelButton("Cancel", style: .ghost) { close(nil) }
-                .disabled(saving)
-                .padding(.bottom, 12)
+            if let editing, let onDelete {
+                nutPanelButton("Delete entry", style: .danger) { close { onDelete(editing) } }
+                    .disabled(saving)
+                    .padding(.bottom, 12)
+            } else {
+                nutPanelButton("Cancel", style: .ghost) { close(nil) }
+                    .disabled(saving)
+                    .padding(.bottom, 12)
+            }
+        }
+    }
+
+    // MARK: Plan slot: match banner + photo for the coach
+
+    /// "On Plan · 600 / 600 kcal", live as foods change.
+    private func matchBanner(_ slot: MealPlanSlot, loggedKcal: Int, loggedProtein: Double) -> some View {
+        let status = MealPlanMatchStatus.evaluate(
+            loggedKcal: loggedKcal, loggedProtein: loggedProtein,
+            plannedKcal: slot.plannedKcal, plannedProtein: slot.plannedProtein
+        )
+        return HStack(spacing: 6) {
+            Image(systemName: status.symbol).font(.system(size: 13, weight: .bold))
+            Text(verbatim: "\(status.title) · \(loggedKcal) / \(slot.plannedKcal) kcal")
+                .font(TTFont.workSans(13, weight: .semibold)).monospacedDigit()
+        }
+        .foregroundStyle(status.foreground)
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .background(status.background)
+        .clipShape(Capsule())
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: status)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var existingPhotoUrl: String? { removedExistingPhoto ? nil : editing?.photoUrl }
+
+    private var photoStrip: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if attachedPhoto != nil || existingPhotoUrl != nil {
+                HStack(spacing: 12) {
+                    ZStack(alignment: .topTrailing) {
+                        Group {
+                            if let attachedPhoto {
+                                Image(uiImage: attachedPhoto).resizable().scaledToFill()
+                            } else {
+                                TTMealPhoto(urlString: existingPhotoUrl)
+                            }
+                        }
+                        .frame(width: 56, height: 56)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .accessibilityLabel(Text("Meal photo"))
+
+                        Button {
+                            attachedPhoto = nil
+                            if editing?.photoUrl != nil { removedExistingPhoto = true }
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                                .frame(width: 20, height: 20).background(Color.black.opacity(0.75)).clipShape(Circle())
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Remove photo")
+                        .offset(x: 14, y: -14)
+                    }
+                    .frame(width: 56, height: 56)
+
+                    Button { requestDetect() } label: {
+                        HStack(spacing: 6) {
+                            if detecting { ProgressView().controlSize(.small) } else { Image(systemName: "sparkles").font(.system(size: 13, weight: .semibold)) }
+                            Text("Detect with AI").font(TTFont.workSans(13, weight: .semibold))
+                        }
+                        .foregroundStyle(NutStyle.accentText)
+                        .padding(.horizontal, 12).frame(minHeight: 44)
+                        .background(NutStyle.orange.opacity(0.12)).clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(detecting || saving)
+                    Spacer(minLength: 0)
+                }
+                .padding(.leading, 0)
+            } else {
+                HStack(spacing: 8) {
+                    Text("Add photo for coach (optional)")
+                        .font(TTFont.workSans(14, weight: .medium)).foregroundStyle(NutStyle.mute)
+                    Spacer(minLength: 4)
+                    Button { openPhotoCamera() } label: {
+                        Image(systemName: "camera").font(.system(size: 16, weight: .medium)).foregroundStyle(TTColor.ink)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Take photo")
+                    Button { showPhotoLibrary = true } label: {
+                        Image(systemName: "photo").font(.system(size: 16, weight: .medium)).foregroundStyle(TTColor.ink)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Photo library")
+                }
+                .padding(.leading, 12)
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(NutStyle.line, lineWidth: 1.5))
+            }
+        }
+        .fullScreenCover(isPresented: $showPhotoCamera) { CameraImagePicker(image: $attachedPhoto).ignoresSafeArea() }
+        .photosPicker(isPresented: $showPhotoLibrary, selection: $photoLibraryItem, matching: .images)
+        .onChange(of: photoLibraryItem) { _, item in
+            guard let item else { return }
+            Task {
+                defer { photoLibraryItem = nil }
+                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                    attachedPhoto = image
+                    removedExistingPhoto = false
+                }
+            }
+        }
+        .confirmationDialog("Analyze this photo with AI?", isPresented: $confirmDetect, titleVisibility: .visible) {
+            Button("Continue") {
+                UserDefaults.standard.set(true, forKey: "nutrition.aiPhotoDisclosureAccepted")
+                runDetect()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Meal photos are analyzed by AI to estimate calories and macros. Photos are not used to train AI models.")
+        }
+    }
+
+    private func openPhotoCamera() {
+        guard UIImagePickerController.isSourceTypeAvailable(.camera) else { showPhotoLibrary = true; return }
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            showPhotoCamera = true
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .video) { granted in
+                DispatchQueue.main.async { if granted { showPhotoCamera = true } else { showPhotoLibrary = true } }
+            }
+        default:
+            showPhotoLibrary = true
+        }
+    }
+
+    /// Only when the trainee taps the chip: the coach's foods are replaced by what AI sees.
+    private func requestDetect() {
+        if UserDefaults.standard.bool(forKey: "nutrition.aiPhotoDisclosureAccepted") { runDetect() } else { confirmDetect = true }
+    }
+
+    private func runDetect() {
+        guard !detecting else { return }
+        detecting = true
+        errorText = nil
+        let local = attachedPhoto
+        let remoteUrl = existingPhotoUrl
+        Task {
+            do {
+                var image = local
+                if image == nil, let resolved = TTMealPhoto.resolvedURL(remoteUrl), let url = URL(string: resolved) {
+                    let (data, _) = try await URLSession.shared.data(from: url)
+                    image = UIImage(data: data)
+                }
+                guard let image else { throw AppError.validation(String(localized: "Couldn’t prepare this photo.")) }
+                let result = try await store.analyzeMealPhotos([image], hint: nil)
+                let mapped = (result.items ?? []).map { NutTrayBuilder.item(from: $0) }
+                if result.isFood == false || mapped.isEmpty {
+                    errorText = String(localized: "We couldn’t recognise a meal in this photo.")
+                } else {
+                    items = mapped
+                }
+                detecting = false
+            } catch {
+                detecting = false
+                errorText = String(localized: "Couldn’t analyze right now. Check your connection, or search for the food instead.")
+            }
         }
     }
 
@@ -611,6 +847,7 @@ struct NutMealTrayContent: View {
                 macroCell("Carbs", t.c)
                 macroCell("Fat", t.f)
             }
+            if let planSlot { matchBanner(planSlot, loggedKcal: kcal, loggedProtein: t.p) }
             if goal > 0 {
                 Text("\(max(0, left)) kcal left after this meal")
                     .font(TTFont.workSans(13, weight: .medium))
@@ -843,6 +1080,14 @@ struct NutMealTrayContent: View {
         timeTouched = true
     }
 
+    /// JPEG (≤ 5 MB) → `POST /trainee/meals/photo`; returns the photo URL.
+    private static func uploadPhoto(_ image: UIImage) async throws -> String {
+        let jpeg = await Task.detached(priority: .userInitiated) { CoachImageEncoder.jpegData(from: image) }.value
+        guard let jpeg else { throw AppError.validation(String(localized: "Couldn’t prepare this photo.")) }
+        if jpeg.count > 5 * 1024 * 1024 { throw AppError.validation("Photo must be 5 MB or smaller.") }
+        return try await APIClient.shared.uploadMealPhoto(fileData: jpeg).photoUrl
+    }
+
     private func save() {
         guard !saving, !items.isEmpty else { return }
         saving = true
@@ -866,15 +1111,53 @@ struct NutMealTrayContent: View {
             isEstimate: items.contains { $0.trust != .verifiedLabel },
             status: status,
             kind: items.count == 1 ? items[0].category.rawValue : NutKind.plate.rawValue,
-            detail: detail.isEmpty ? nil : detail
+            detail: detail.isEmpty ? nil : detail,
+            mealPlanSlotId: planSlot?.id
         )
         let bodies = items.map(\.itemBody)
-        let hero = heroPhoto
+        let hero = attachedPhoto ?? heroPhoto
+        let newPhoto = attachedPhoto
         let sendTime = status == "planned" || timeTouched
+        if let editing {
+            // Edit mode: PATCH the saved meal with the updated foods and totals.
+            var changes = UpdateMealBody(
+                eatenAt: sendTime ? time : nil,
+                portionGrams: meal.portionGrams,
+                macros: meal.macros,
+                status: status,
+                kind: meal.kind,
+                detail: meal.detail,
+                name: name,
+                items: bodies
+            )
+            Task {
+                do {
+                    // A new photo is uploaded first; an unchanged one keeps its existing URL.
+                    if let newPhoto {
+                        changes.photoUrl = try await Self.uploadPhoto(newPhoto)
+                    }
+                    try await store.updateMeal(editing, changes: changes)
+                    if planSlot != nil { await store.loadActiveTraineeMealPlan() }
+                    saving = false
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    NotificationCenter.default.post(name: .ttMealSaved, object: nil)
+                    let text = String(localized: "Changes saved")
+                    close {
+                        onSaved(TTToastMessage(text: text, style: .success))
+                        UIAccessibility.post(notification: .announcement, argument: text)
+                    }
+                } catch {
+                    saving = false
+                    errorText = error.localizedDescription.isEmpty ? String(localized: "Couldn’t save entry") : error.localizedDescription
+                }
+            }
+            return
+        }
         Task {
             do {
                 // Uploads the first photo (if any), then saves the meal with its items; the Today list refreshes.
-                try await store.saveMeal(meal, photo: hero, sendsEatenAt: sendTime, items: bodies)
+                let saved = try await store.saveMeal(meal, photo: hero, sendsEatenAt: sendTime, items: bodies)
+                if let planSlot { await store.notePlanSlotLogged(slotId: planSlot.id, mealId: saved.id) }
                 saving = false
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 let timeText = time.formatted(date: .omitted, time: .shortened)

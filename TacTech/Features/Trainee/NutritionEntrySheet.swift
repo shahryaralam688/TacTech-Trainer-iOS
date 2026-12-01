@@ -252,23 +252,116 @@ struct NutritionEntryContent: View {
     @State private var retakeLibraryItem: PhotosPickerItem?
     @State private var saving = false
     @State private var errorText: String?
+    /// The row whose "+" quick-log is saving right now (spinner; other "+" buttons wait).
+    @State private var quickLogKey: String?
+    /// Empty search: "My Foods" (saved + frequent) or "Recent".
+    @State private var foodsTab: FoodsTab = .mine
+    /// Scan / Library: only the system camera or picker is presented; the photo then continues in this same sheet.
+    @State private var showScanCamera = false
+    @State private var scanCameraImage: UIImage?
+    @State private var showScanLibrary = false
+    @State private var scanLibraryItem: PhotosPickerItem?
+    @State private var capturePhoto: UIImage?
+    @State private var captureToken = UUID()
+    /// A slot of the coach's plan, opened from the "Coach's Plan" tab (pre-filled tray, in this same sheet).
+    @State private var planSlotTarget: MealPlanSlot?
+    /// Set when that slot was already logged (edit mode).
+    @State private var planSlotMeal: Meal?
+    /// True once the person picked a tab; the default tab no longer changes by itself.
+    @State private var pickedTab = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The create / edit custom food form, shown inside this sheet (never a separate flow).
+    @State private var showCustomForm = false
+    @State private var customEditing: SavedCustomFood?
+    @State private var customPrefill = ""
     @FocusState private var searchFocused: Bool
+
+    private enum FoodsTab { case coach, mine, recent }
 
     /// Time the sheet opened ("Now"). Eaten entries can't be later; planned entries start after it.
     @State private var now = Date()
+
+    private var stepKey: String {
+        if trayItems != nil { return "tray" }
+        if capturePhoto != nil { return "capture" }
+        if planSlotTarget != nil { return "plan" }
+        if showCustomForm { return "custom" }
+        return draft == nil ? "choose" : "details"
+    }
+
+    private var stepTransition: AnyTransition {
+        reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.985))
+    }
 
     var body: some View {
         Group {
             if let trayItems {
                 NutMealTrayContent(items: trayItems, mealTag: nil, source: "log", heroPhoto: nil, close: close, onSaved: onSaved)
+                .transition(stepTransition)
+            } else if let capturePhoto {
+                // Scan / Library result: Add photos → Review your meal, in this same sheet.
+                NutCaptureContent(
+                    firstPhoto: capturePhoto,
+                    close: close,
+                    onSaved: onSaved,
+                    onSearch: { self.capturePhoto = nil },
+                    onBack: { self.capturePhoto = nil }
+                )
+                .id(captureToken)
+                .transition(stepTransition)
+            } else if let planSlotTarget {
+                NutMealTrayContent.forPlanSlot(
+                    planSlotTarget, existingMeal: planSlotMeal, close: close, onSaved: onSaved,
+                    onDelete: { meal in
+                        Task {
+                            try? await store.deleteMeal(meal)
+                            await store.loadActiveTraineeMealPlan()
+                            NotificationCenter.default.post(name: .ttMealSaved, object: nil)
+                        }
+                    },
+                    onBack: { self.planSlotTarget = nil; self.planSlotMeal = nil }
+                )
+                .id(planSlotTarget.id)
+                .transition(stepTransition)
+            } else if showCustomForm {
+                NutCustomFoodContent(
+                    editing: customEditing, prefillName: customPrefill,
+                    close: close, onSaved: onSaved,
+                    onCancel: { showCustomForm = false },
+                    onDone: { showCustomForm = false; foodsTab = .mine; query = "" }
+                )
+                .transition(stepTransition)
             } else if draft == nil {
                 chooser
+                    .transition(stepTransition)
             } else {
                 details
+                    .transition(stepTransition)
             }
         }
+        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .easeInOut(duration: 0.25), value: stepKey)
+        .fullScreenCover(isPresented: $showScanCamera) {
+            CameraImagePicker(image: $scanCameraImage).ignoresSafeArea()
+        }
+        .photosPicker(isPresented: $showScanLibrary, selection: $scanLibraryItem, matching: .images)
+        .onChange(of: scanCameraImage) { _, image in
+            guard let image else { return }
+            scanCameraImage = nil
+            startCapture(with: image)
+        }
+        .onChange(of: scanLibraryItem) { _, item in
+            guard let item else { return }
+            Task {
+                defer { scanLibraryItem = nil }
+                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                    startCapture(with: image)
+                }
+            }
+        }
+        .onChange(of: store.activeTraineeMealPlan?.plan.id) { _, _ in applyDefaultTab() }
         .onAppear {
             now = Date()
+            applyDefaultTab()
             if activePhoto == nil { activePhoto = initialPhoto }
             if let editing, draft == nil {
                 draft = NutDraft.from(meal: editing)
@@ -345,25 +438,82 @@ struct NutritionEntryContent: View {
         let list = options
         let typed = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return VStack(alignment: .leading, spacing: 0) {
-            Text("Add food or drink")
-                .font(TTFont.workSans(20, weight: .bold)).foregroundStyle(TTColor.ink)
-                .accessibilityAddTraits(.isHeader)
-            Text("Saved with today's date and time.")
-                .font(TTFont.body(14)).foregroundStyle(NutStyle.mute)
-                .padding(.top, 2).padding(.bottom, 10)
+            HStack(alignment: .center) {
+                Text("Add food")
+                    .font(TTFont.workSans(22, weight: .bold)).foregroundStyle(TTColor.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                if editing == nil {
+                    Button { startCustomFood(named: "") } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "plus").font(.system(size: 12, weight: .bold))
+                            Text("Custom").font(TTFont.workSans(13, weight: .semibold))
+                        }
+                        .foregroundStyle(NutStyle.accentText)
+                        .padding(.horizontal, 12)
+                        .frame(height: 36)
+                        .background(TTColor.subtleCard)
+                        .clipShape(Capsule())
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Add custom food")
+                }
+            }
+            .padding(.bottom, 4)
             if let activePhoto {
                 photoBanner(activePhoto)
                     .padding(.bottom, 12)
             }
-            TextField("Search foods and drinks", text: $query)
-                .font(TTFont.body(16))
-                .padding(.horizontal, 14)
-                .frame(height: 48)
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(searchFocused ? NutStyle.orange : Color(red: 228 / 255, green: 228 / 255, blue: 231 / 255), lineWidth: 1.5))
-                .focused($searchFocused)
-                .submitLabel(.search)
-                .padding(.vertical, 4)
+            HStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(NutStyle.mute)
+                        .accessibilityHidden(true)
+                    TextField("Search foods…", text: $query)
+                        .font(TTFont.body(16))
+                        .focused($searchFocused)
+                        .submitLabel(.search)
+                        .accessibilityLabel("Search foods and drinks")
+                    if editing == nil, activePhoto == nil {
+                        Button { showScanLibrary = true } label: {
+                            Image(systemName: "photo")
+                                .font(.system(size: 16, weight: .medium))
+                                .foregroundStyle(NutStyle.mute)
+                                .frame(width: 36, height: 36)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Photo library")
+                    }
+                }
+                .padding(.leading, 14)
+                .padding(.trailing, (editing == nil && activePhoto == nil) ? 2 : 14)
+                .frame(height: 46)
+                .background(TTColor.subtleCard)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                if editing == nil, activePhoto == nil {
+                    Button { openScanCamera() } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "camera.viewfinder").font(.system(size: 18, weight: .semibold))
+                            Text("Scan").font(TTFont.workSans(15, weight: .semibold))
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14)
+                        .frame(height: 46)
+                        .background(NutStyle.orange)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .fixedSize()
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Scan food, barcode, or label")
+                }
+            }
+            .padding(.vertical, 4)
                 .onChange(of: query) { _, value in
                     remote = nil
                     searchTask?.cancel()
@@ -378,41 +528,85 @@ struct NutritionEntryContent: View {
                         }
                     }
                 }
-                .accessibilityLabel("Search foods and drinks")
-            if !typed, editing == nil, !store.frequentMeals.isEmpty {
-                Text("FREQUENT")
+            if quickLogKey == nil, let errorText {
+                Text(verbatim: errorText).font(TTFont.body(13)).foregroundStyle(NutStyle.danger).padding(.top, 6)
+            }
+            if typed || editing != nil {
+                // Searching: matching catalog foods, then the custom food fallback.
+                Text("RESULTS")
                     .font(TTFont.workSans(12, weight: .semibold))
                     .tracking(1.4)
                     .foregroundStyle(NutStyle.mute)
                     .padding(.top, 12).padding(.bottom, 6).padding(.horizontal, 2)
-                ForEach(Array(store.frequentMeals.prefix(5).enumerated()), id: \.element.id) { i, meal in
-                    chooserRow(
-                        name: meal.name,
-                        subtitle: frequentSubtitle(meal),
-                        kind: meal.kind,
-                        first: i == 0,
-                        trailing: "\(Int((meal.calories ?? 0).rounded())) kcal"
-                    ) { pickFrequent(meal) }
-                }
-            }
-            Text(typed ? "RESULTS" : (list.first?.id.hasPrefix("recent-") == true ? "RECENT" : "SUGGESTED"))
-                .font(TTFont.workSans(12, weight: .semibold))
-                .tracking(1.4)
-                .foregroundStyle(NutStyle.mute)
-                .padding(.top, 12).padding(.bottom, 6).padding(.horizontal, 2)
-            if list.isEmpty {
-                Text("No match. Add it as a custom food in the app.")
-                    .font(TTFont.body(14)).foregroundStyle(NutStyle.mute)
-                    .padding(.horizontal, 2).padding(.bottom, 10)
-                // TODO: the prototype only shows the text above; without this row a food that isn't in the list
-                // could not be logged at all (the old sheet allowed any name).
-                let typedName = query.trimmingCharacters(in: .whitespacesAndNewlines)
-                chooserRow(name: typedName, subtitle: String(localized: "Custom food"), kind: nil, first: true) {
-                    pick(Option(id: "custom", name: typedName, perUnit: (0, 0, 0, 0), kind: NutKind.infer(name: typedName), subtitle: "", custom: true))
-                }
-            } else {
                 ForEach(Array(list.enumerated()), id: \.element.id) { i, option in
                     chooserRow(name: option.name, subtitle: option.subtitle, kind: option.kind.rawValue, first: i == 0) { pick(option) }
+                }
+                if editing == nil {
+                    let typedName = query.trimmingCharacters(in: .whitespacesAndNewlines)
+                    Button { startCustomFood(named: typedName) } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "plus").font(.system(size: 14, weight: .bold))
+                            Text(String(format: String(localized: "Add “%@” as custom food"), typedName))
+                                .font(TTFont.workSans(15, weight: .semibold)).lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                        .foregroundStyle(NutStyle.accentText)
+                        .padding(.horizontal, 4)
+                        .frame(minHeight: 48)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, list.isEmpty ? 4 : 0)
+                }
+            } else {
+                VStack(spacing: 0) {
+                    HStack(spacing: hasCoachPlan ? 18 : 22) {
+                        if hasCoachPlan { foodsTabButton("Coach’s Plan", .coach) }
+                        foodsTabButton("My Foods", .mine)
+                        foodsTabButton("Recent", .recent)
+                        Spacer(minLength: 0)
+                    }
+                    Rectangle().fill(NutStyle.line).frame(height: 1)
+                }
+                .padding(.top, 10).padding(.bottom, 4)
+
+                if activeTab == .coach {
+                    TraineeMealPlanSection(
+                        loggedMealsBySlotId: loggedPlanMeals,
+                        onSelectSlot: { slot, meal in
+                            searchFocused = false
+                            planSlotMeal = meal
+                            planSlotTarget = slot
+                        },
+                        embedded: true
+                    )
+                } else if activeTab == .mine {
+                    NutSavedFoodsContent(
+                        close: close, onSaved: onSaved,
+                        onEdit: { food in
+                            customEditing = food
+                            customPrefill = ""
+                            showCustomForm = true
+                        },
+                        onPickCustom: { food in pickSaved(food) },
+                        onPickFrequent: { meal in pickFrequent(meal) }
+                    )
+                } else {
+                    if list.first?.id.hasPrefix("recent-") != true {
+                        // No history yet: these are catalog suggestions, say so.
+                        Text("SUGGESTED")
+                            .font(TTFont.workSans(12, weight: .semibold))
+                            .tracking(1.4)
+                            .foregroundStyle(NutStyle.mute)
+                            .padding(.top, 8).padding(.bottom, 6).padding(.horizontal, 2)
+                    }
+                    ForEach(Array(list.enumerated()), id: \.element.id) { i, option in
+                        chooserRow(
+                            name: option.name, subtitle: option.subtitle, kind: option.kind.rawValue, first: i == 0,
+                            quick: option.id.hasPrefix("recent-") ? { quickLogRecent(option) } : nil,
+                            quickBusy: quickLogKey == option.id
+                        ) { pick(option) }
+                    }
                 }
             }
         }
@@ -516,26 +710,193 @@ struct NutritionEntryContent: View {
         draft = NutDraft.from(meal: meal)
     }
 
-    private func chooserRow(name: String, subtitle: String, kind: String?, first: Bool, trailing: String? = nil, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                NutTile(name: name, kind: kind, planned: false, hasPhoto: false)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: name).font(TTFont.workSans(15, weight: .semibold)).foregroundStyle(TTColor.ink).lineLimit(1)
-                    Text(verbatim: subtitle).font(TTFont.workSans(12, weight: .regular)).foregroundStyle(NutStyle.mute).lineLimit(1)
+    private func chooserRow(
+        name: String, subtitle: String, kind: String?, first: Bool, trailing: String? = nil,
+        quick: (() -> Void)? = nil, quickBusy: Bool = false, action: @escaping () -> Void
+    ) -> some View {
+        HStack(spacing: 4) {
+            Button(action: action) {
+                HStack(spacing: 10) {
+                    NutTile(name: name, kind: kind, planned: false, hasPhoto: false)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(verbatim: name).font(TTFont.workSans(15, weight: .semibold)).foregroundStyle(TTColor.ink).lineLimit(1)
+                        Text(verbatim: subtitle).font(TTFont.workSans(12, weight: .regular)).foregroundStyle(NutStyle.mute).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    if let trailing {
+                        Text(verbatim: trailing)
+                            .font(TTFont.workSans(14, weight: .semibold)).monospacedDigit()
+                            .foregroundStyle(TTColor.ink)
+                    }
                 }
-                Spacer(minLength: 0)
-                if let trailing {
-                    Text(verbatim: trailing)
-                        .font(TTFont.workSans(14, weight: .semibold)).monospacedDigit()
-                        .foregroundStyle(TTColor.ink)
+                .frame(minHeight: 56)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if let quick {
+                // One-tap "log this again, now": eaten at the current time. The row itself still opens the editable tray.
+                Button(action: quick) {
+                    ZStack {
+                        if quickBusy {
+                            ProgressView().tint(NutStyle.orange)
+                        } else {
+                            Image(systemName: "plus").font(.system(size: 16, weight: .bold)).foregroundStyle(NutStyle.orange)
+                        }
+                    }
+                    .frame(width: 34, height: 34)
+                    .background(NutStyle.orange.opacity(0.12))
+                    .clipShape(Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(quickLogKey != nil || saving)
+                .accessibilityLabel(Text(String(format: String(localized: "Quick log %@"), name)))
+            }
+        }
+        .overlay(alignment: .top) { if !first { Rectangle().fill(NutStyle.line).frame(height: 1) } }
+    }
+
+    // MARK: Quick log (+)
+
+    private func quickLogRecent(_ option: Option) {
+        let sourceId = String(option.id.dropFirst("recent-".count))
+        guard let src = store.meals.first(where: { $0.id == sourceId }) else { return }
+        let meal = Meal(
+            id: UUID().uuidString, traineeId: src.traineeId, name: src.name, eatenAt: Date(),
+            portionGrams: max(src.portionGrams, 1), macros: src.macros,
+            source: "log", isEstimate: src.isEstimate, status: "eaten", kind: src.kind, detail: src.detail
+        )
+        let bodies = (src.items ?? []).isEmpty ? nil : src.items?.map(\.asBody)
+        performQuickLog(key: option.id, meal: meal, items: bodies)
+    }
+
+    private func performQuickLog(key: String, meal: Meal, items: [MealItemBody]?) {
+        guard quickLogKey == nil, !saving else { return }
+        quickLogKey = key
+        errorText = nil
+        let store = self.store   // the Undo action outlives this view
+        Task {
+            do {
+                let saved = try await store.saveMeal(meal, sendsEatenAt: true, items: items)
+                quickLogKey = nil
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                NotificationCenter.default.post(name: .ttMealSaved, object: nil)
+                let text = String(format: String(localized: "Added %@"), meal.name)
+                let toast = TTToastMessage(
+                    text: text,
+                    style: .success,
+                    action: TTToastAction(title: String(localized: "Undo")) {
+                        Task {
+                            try? await store.deleteMeal(saved)
+                            await store.refreshFrequentMeals()
+                            NotificationCenter.default.post(name: .ttMealSaved, object: nil)
+                        }
+                    }
+                )
+                close {
+                    onSaved(toast)
+                    UIAccessibility.post(notification: .announcement, argument: text)
+                }
+            } catch {
+                quickLogKey = nil
+                errorText = error.localizedDescription.isEmpty ? String(localized: "Couldn’t save entry") : error.localizedDescription
+            }
+        }
+    }
+
+    private var hasCoachPlan: Bool { store.activeTraineeMealPlan?.plan != nil }
+
+    /// Meal slots of the coach's plan that are not logged yet today.
+    private var hasUnloggedCoachSlots: Bool {
+        guard let plan = store.activeTraineeMealPlan?.plan else { return false }
+        return plan.slots.contains { $0.type != .supplements && !$0.items.isEmpty && !store.isPlanEntryLogged($0.id) }
+    }
+
+    /// The tab on screen: "Coach's Plan" only exists while a plan is assigned.
+    private var activeTab: FoodsTab { foodsTab == .coach && !hasCoachPlan ? .mine : foodsTab }
+
+    /// Today's eaten meals logged against a coach slot, by slot id (latest wins).
+    private var loggedPlanMeals: [String: Meal] {
+        guard let traineeId = store.currentTrainee?.id else { return [:] }
+        let today = store.meals(for: traineeId, on: Date()).filter { !$0.isPlanned }
+        return Dictionary(
+            today.compactMap { meal in meal.mealPlanSlotId.map { ($0, meal) } },
+            uniquingKeysWith: { a, b in a.eatenAt > b.eatenAt ? a : b }
+        )
+    }
+
+    /// Default tab: "Coach's Plan" while there is something left to log today, otherwise "My Foods".
+    private func applyDefaultTab() {
+        guard !pickedTab, editing == nil else { return }
+        foodsTab = (hasCoachPlan && hasUnloggedCoachSlots) ? .coach : .mine
+    }
+
+    private func startCapture(with image: UIImage) {
+        searchFocused = false
+        captureToken = UUID()
+        capturePhoto = image
+    }
+
+    private func openScanCamera() {
+        searchFocused = false
+        guard UIImagePickerController.isSourceTypeAvailable(.camera) else { showScanLibrary = true; return }
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            showScanCamera = true
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .video) { granted in
+                DispatchQueue.main.async {
+                    if granted {
+                        showScanCamera = true
+                    } else {
+                        errorText = String(localized: "Camera access is off — choose a photo from your library.")
+                        showScanLibrary = true
+                    }
                 }
             }
-            .frame(minHeight: 56)
+        default:
+            errorText = String(localized: "Camera access is off — choose a photo from your library.")
+            showScanLibrary = true
+        }
+    }
+
+    /// Opens the create-custom-food form inside this sheet.
+    private func startCustomFood(named name: String) {
+        searchFocused = false
+        customEditing = nil
+        customPrefill = name
+        showCustomForm = true
+    }
+
+    private func foodsTabButton(_ title: LocalizedStringKey, _ value: FoodsTab) -> some View {
+        Button { foodsTab = value; pickedTab = true } label: {
+            VStack(spacing: 0) {
+                Text(title)
+                    .font(TTFont.workSans(15, weight: activeTab == value ? .semibold : .medium))
+                    .foregroundStyle(activeTab == value ? Color.black : NutStyle.mute)
+                    .frame(minHeight: 34)
+                Rectangle()
+                    .fill(activeTab == value ? NutStyle.orange : Color.clear)
+                    .frame(height: 2)
+            }
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .overlay(alignment: .top) { if !first { Rectangle().fill(NutStyle.line).frame(height: 1) } }
+        .accessibilityAddTraits(activeTab == value ? .isSelected : [])
+    }
+
+    /// A saved custom food opens the editable details (portion, Ate it / Plan it), scaled from its own numbers.
+    private func pickSaved(_ f: SavedCustomFood) {
+        let g = max(f.grams, 1)
+        pick(Option(
+            id: "saved-\(f.id)", name: f.name,
+            perUnit: (Double(f.calories) / g, f.protein / g, f.carbs / g, f.fat / g),
+            kind: NutKind(rawValue: f.kind) ?? .plate,
+            subtitle: f.portionLabel
+        ))
     }
 
     private func pick(_ option: Option) {
@@ -561,6 +922,10 @@ struct NutritionEntryContent: View {
         let ate = d.status == "eaten"
         let endOfDay = Calendar.current.date(bySettingHour: 23, minute: 59, second: 0, of: now) ?? now
         return VStack(alignment: .leading, spacing: 0) {
+            if editing == nil {
+                HStack { TTSheetBackButton { draft = nil }; Spacer() }
+                    .padding(.leading, -8)
+            }
             HStack(spacing: 12) {
                 if let activePhoto {
                     Image(uiImage: activePhoto)
@@ -1009,5 +1374,433 @@ struct ManualMealView: View {
             }
         }
         .background(Color.white.ignoresSafeArea())
+    }
+}
+
+/// Home and the + menu: the Add food sheet (capture buttons, Search, Frequent, Recent) in a normal sheet.
+/// "Take photo / Scan" and "Photo library" close it first; the caller starts the capture after the dismissal.
+struct TTAddFoodSheet: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    var onSaved: (TTToastMessage) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Capsule().fill(Color(red: 212 / 255, green: 212 / 255, blue: 216 / 255))
+                .frame(width: 40, height: 5).padding(.top, 8).padding(.bottom, 10)
+                .accessibilityHidden(true)
+            ScrollView {
+                NutritionEntryContent(
+                    editing: nil,
+                    close: { after in dismiss(); after?() },
+                    onSaved: { toast in
+                        NotificationCenter.default.post(name: .ttMealSaved, object: nil)
+                        onSaved(toast)
+                    },
+                    onDelete: { _ in }
+                )
+                .padding(.horizontal, 18)
+                .padding(.bottom, 24)
+            }
+            .scrollDismissesKeyboard(.interactively)
+        }
+        .background(Color.white.ignoresSafeArea())
+        .task { await store.loadActiveTraineeMealPlan() }   // for the "Coach's …" shortcut
+    }
+}
+
+// MARK: - My Foods (the trainee's own foods + frequent meals), embedded in the Add food sheet
+
+/// Custom foods first, then frequent meals the trainee has not removed. "+" logs one right now; the row opens the editable details.
+struct NutSavedFoodsContent: View {
+    @Environment(AppStore.self) private var store
+    let close: (_ after: (() -> Void)?) -> Void
+    let onSaved: (TTToastMessage) -> Void
+    let onEdit: (SavedCustomFood) -> Void
+    let onPickCustom: (SavedCustomFood) -> Void
+    let onPickFrequent: (FrequentMeal) -> Void
+
+    @State private var busyKey: String?
+    @State private var errorText: String?
+    @State private var removedNote: (text: String, undo: () -> Void)?
+
+    private enum Entry: Identifiable {
+        case custom(SavedCustomFood)
+        case frequent(FrequentMeal)
+        var id: String {
+            switch self {
+            case .custom(let f): "c-\(f.id)"
+            case .frequent(let m): "f-\(m.id)"
+            }
+        }
+    }
+
+    private var entries: [Entry] {
+        store.savedCustomFoods.map(Entry.custom) + store.visibleFrequentMeals.map(Entry.frequent)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let removedNote {
+                HStack(spacing: 8) {
+                    Text(verbatim: removedNote.text)
+                        .font(TTFont.workSans(13, weight: .medium)).foregroundStyle(TTColor.ink)
+                        .lineLimit(2)
+                    Spacer(minLength: 4)
+                    Button("Undo") {
+                        removedNote.undo()
+                        self.removedNote = nil
+                    }
+                    .font(TTFont.workSans(14, weight: .semibold))
+                    .foregroundStyle(NutStyle.accentText)
+                    .frame(minWidth: 44, minHeight: 44)
+                }
+                .padding(.horizontal, 12)
+                .background(NutStyle.field)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(.vertical, 6)
+            }
+
+            if let errorText {
+                Text(verbatim: errorText).font(TTFont.body(13)).foregroundStyle(NutStyle.danger).padding(.vertical, 6)
+            }
+
+            if entries.isEmpty {
+                Text("No saved foods yet — create your go-to meals for 1-tap logging.")
+                    .font(TTFont.body(14)).foregroundStyle(NutStyle.mute)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 24).padding(.horizontal, 12)
+            } else {
+                ForEach(Array(entries.enumerated()), id: \.element.id) { i, entry in
+                    row(entry, first: i == 0)
+                }
+            }
+        }
+    }
+
+    private func macroLine(kcal: Int, p: Double, c: Double, f: Double) -> String {
+        func g(_ v: Double) -> String { v.formatted(.number.precision(.fractionLength(0...1))) }
+        var parts: [String] = []
+        if kcal > 0 { parts.append("\(kcal) kcal") }
+        if p > 0 { parts.append("P \(g(p))g") }
+        if c > 0 { parts.append("C \(g(c))g") }
+        if f > 0 { parts.append("F \(g(f))g") }
+        return parts.isEmpty ? String(localized: "No nutrition added") : parts.joined(separator: " · ")
+    }
+
+    private func row(_ entry: Entry, first: Bool) -> some View {
+        let name: String, subtitle: String, macros: String, kind: String?
+        switch entry {
+        case .custom(let food):
+            name = food.name; subtitle = food.portionLabel; kind = food.kind
+            macros = macroLine(kcal: food.calories, p: food.protein, c: food.carbs, f: food.fat)
+        case .frequent(let m):
+            name = m.name
+            subtitle = (m.detail ?? "").isEmpty ? String(format: String(localized: "Logged %lld×"), m.count ?? 0) : (m.detail ?? "")
+            kind = m.kind
+            macros = macroLine(kcal: Int((m.calories ?? 0).rounded()), p: m.proteinG ?? 0, c: m.carbsG ?? 0, f: m.fatG ?? 0)
+        }
+        let busy = busyKey == entry.id
+        return HStack(spacing: 4) {
+            Button {
+                switch entry {
+                case .custom(let food): onPickCustom(food)
+                case .frequent(let m): onPickFrequent(m)
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    NutTile(name: name, kind: kind, planned: false, hasPhoto: false)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: name).font(TTFont.workSans(15, weight: .semibold)).foregroundStyle(TTColor.ink).lineLimit(1)
+                        if !subtitle.isEmpty {
+                            Text(verbatim: subtitle).font(TTFont.workSans(12, weight: .regular)).foregroundStyle(NutStyle.mute).lineLimit(1)
+                        }
+                        Text(verbatim: macros).font(TTFont.workSans(12, weight: .medium)).monospacedDigit().foregroundStyle(NutStyle.mute).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: 60)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            Button { log(entry) } label: {
+                ZStack {
+                    if busy { ProgressView().tint(NutStyle.orange) } else {
+                        Image(systemName: "plus").font(.system(size: 16, weight: .bold)).foregroundStyle(NutStyle.orange)
+                    }
+                }
+                .frame(width: 34, height: 34)
+                .background(NutStyle.orange.opacity(0.12))
+                .clipShape(Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(busyKey != nil)
+            .accessibilityLabel(Text(String(format: String(localized: "Quick log %@"), name)))
+
+            Menu {
+                if case .custom(let food) = entry {
+                    Button { onEdit(food) } label: { Label("Edit", systemImage: "pencil") }
+                }
+                Button(role: .destructive) { remove(entry) } label: { Label("Remove", systemImage: "trash") }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(NutStyle.mute)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text(String(format: String(localized: "More options for %@"), name)))
+        }
+        .overlay(alignment: .top) { if !first { Rectangle().fill(NutStyle.line).frame(height: 1) } }
+    }
+
+    private func log(_ entry: Entry) {
+        guard busyKey == nil else { return }
+        busyKey = entry.id
+        errorText = nil
+        let store = self.store
+        Task {
+            do {
+                let saved: Meal
+                switch entry {
+                case .custom(let food): saved = try await store.logSavedCustomFood(food)
+                case .frequent(let m): saved = try await store.logFrequentMealAgain(m)
+                }
+                busyKey = nil
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                NotificationCenter.default.post(name: .ttMealSaved, object: nil)
+                let toast = store.addedToast(for: saved)
+                close {
+                    onSaved(toast)
+                    UIAccessibility.post(notification: .announcement, argument: toast.text)
+                }
+            } catch {
+                busyKey = nil
+                errorText = error.localizedDescription.isEmpty ? String(localized: "Couldn’t save entry") : error.localizedDescription
+            }
+        }
+    }
+
+    private func remove(_ entry: Entry) {
+        switch entry {
+        case .custom(let food):
+            store.deleteSavedCustomFood(id: food.id)
+            removedNote = (String(format: String(localized: "Removed %@"), food.name), { store.addSavedCustomFood(food) })
+        case .frequent(let m):
+            store.hideFrequentMeal(name: m.name)
+            removedNote = (String(format: String(localized: "Removed %@"), m.name), { store.unhideFrequentMeal(name: m.name) })
+        }
+    }
+}
+
+// MARK: - Create / edit custom food
+
+struct NutCustomFoodContent: View {
+    @Environment(AppStore.self) private var store
+    let editing: SavedCustomFood?
+    let close: (_ after: (() -> Void)?) -> Void
+    let onSaved: (TTToastMessage) -> Void
+    /// Inline use (inside the Add food sheet): Cancel returns to the list instead of closing the sheet.
+    var onCancel: (() -> Void)? = nil
+    /// Inline use: after saving a food without logging it, return to the list (no toast host is visible).
+    var onDone: (() -> Void)? = nil
+
+    @State private var name: String
+    @State private var kind: String
+    @State private var portion: String
+    @State private var kcal: String
+    @State private var protein: String
+    @State private var carbs: String
+    @State private var fat: String
+    @State private var logToday = true
+    @State private var saving = false
+    @State private var errorText: String?
+
+    init(
+        editing: SavedCustomFood?, prefillName: String = "",
+        close: @escaping (_ after: (() -> Void)?) -> Void, onSaved: @escaping (TTToastMessage) -> Void,
+        onCancel: (() -> Void)? = nil, onDone: (() -> Void)? = nil
+    ) {
+        self.editing = editing
+        self.close = close
+        self.onSaved = onSaved
+        self.onCancel = onCancel
+        self.onDone = onDone
+        func g(_ v: Double) -> String { v > 0 ? v.formatted(.number.precision(.fractionLength(0...1)).grouping(.never)) : "" }
+        _name = State(initialValue: editing?.name ?? prefillName)
+        _kind = State(initialValue: editing?.kind ?? "plate")
+        _portion = State(initialValue: editing?.portionLabel ?? "")
+        _kcal = State(initialValue: (editing?.calories ?? 0) > 0 ? String(editing?.calories ?? 0) : "")
+        _protein = State(initialValue: g(editing?.protein ?? 0))
+        _carbs = State(initialValue: g(editing?.carbs ?? 0))
+        _fat = State(initialValue: g(editing?.fat ?? 0))
+    }
+
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 4) {
+                if let onCancel { TTSheetBackButton(action: onCancel) }
+                Text(editing == nil ? "Add custom food" : "Edit custom food")
+                    .font(TTFont.workSans(20, weight: .bold)).foregroundStyle(TTColor.ink)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .padding(.leading, onCancel == nil ? 0 : -8)
+            .padding(.bottom, 10)
+
+            field("Food name", text: $name, placeholder: "e.g. Chicken bowl, Apple", keyboard: .default)
+
+            fieldLabel("Category")
+            HStack(spacing: 0) {
+                kindButton("Plate", "plate")
+                kindButton("Piece", "piece")
+                kindButton("Drink", "drink")
+            }
+            .padding(3)
+            .background(NutStyle.track)
+            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+
+            field("Portion", text: $portion, placeholder: "e.g. 1 bowl, 250 ml", keyboard: .default)
+            field("Calories", text: $kcal, placeholder: "0", keyboard: .numberPad)
+                .onChange(of: kcal) { _, v in kcal = v.filter(\.isNumber) }
+            HStack(spacing: 10) {
+                field("Protein (g)", text: $protein, placeholder: "0", keyboard: .decimalPad)
+                field("Carbs (g)", text: $carbs, placeholder: "0", keyboard: .decimalPad)
+                field("Fat (g)", text: $fat, placeholder: "0", keyboard: .decimalPad)
+            }
+            .onChange(of: protein) { _, v in protein = Self.decimal(v) }
+            .onChange(of: carbs) { _, v in carbs = Self.decimal(v) }
+            .onChange(of: fat) { _, v in fat = Self.decimal(v) }
+
+            if editing == nil {
+                Toggle(isOn: $logToday) {
+                    Text("Log for today too").font(TTFont.workSans(15, weight: .medium)).foregroundStyle(TTColor.ink)
+                }
+                .tint(NutStyle.orange)
+                .frame(minHeight: 44)
+                .padding(.top, 8)
+            }
+
+            if let errorText {
+                Text(verbatim: errorText).font(TTFont.body(13)).foregroundStyle(NutStyle.danger).padding(.top, 4)
+            }
+
+            nutPanelButton(saving ? "Saving…" : (editing == nil ? "Save food" : "Save changes"), style: .primary, loading: saving) { save() }
+                .disabled(saving || trimmedName.isEmpty)
+                .opacity(trimmedName.isEmpty ? 0.4 : 1)
+                .padding(.top, 10)
+            nutPanelButton("Cancel", style: .ghost) { if let onCancel { onCancel() } else { close(nil) } }
+                .disabled(saving)
+                .padding(.bottom, 12)
+        }
+    }
+
+    private static func decimal(_ raw: String) -> String {
+        var seen = false
+        return String(raw.replacingOccurrences(of: ",", with: ".").filter { ch in
+            if ch.isNumber { return true }
+            if ch == ".", !seen { seen = true; return true }
+            return false
+        })
+    }
+
+    private func fieldLabel(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(TTFont.workSans(12, weight: .semibold)).tracking(1.0)
+            .foregroundStyle(NutStyle.mute)
+            .padding(.top, 12).padding(.bottom, 6)
+    }
+
+    private func field(_ title: LocalizedStringKey, text: Binding<String>, placeholder: LocalizedStringKey, keyboard: UIKeyboardType) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            fieldLabel(title)
+            TextField(placeholder, text: text)
+                .font(TTFont.body(15))
+                .keyboardType(keyboard)
+                .padding(.horizontal, 14)
+                .frame(height: 44)
+                .background(NutStyle.field)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityLabel(Text(title))
+        }
+    }
+
+    private func kindButton(_ title: LocalizedStringKey, _ value: String) -> some View {
+        Button { kind = value } label: {
+            Text(title)
+                .font(TTFont.workSans(15, weight: kind == value ? .semibold : .medium))
+                .foregroundStyle(kind == value ? Color(white: 0.07) : Color(red: 85 / 255, green: 85 / 255, blue: 91 / 255))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(kind == value ? Color.white : Color.clear)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(kind == value ? .isSelected : [])
+    }
+
+    /// "250 ml" / "180 g" in the portion text, else a plain default for the category (the macros are what the person typed).
+    private var gramsValue: Double {
+        let pattern = #"(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b"#
+        if let r = portion.range(of: pattern, options: [.regularExpression, .caseInsensitive]) {
+            let digits = portion[r].prefix { $0.isNumber || $0 == "." || $0 == "," }.replacingOccurrences(of: ",", with: ".")
+            if let v = Double(digits), v > 0 { return v }
+        }
+        switch kind {
+        case "piece": return NutDraft.pieceBase
+        case "drink": return 250
+        default: return NutDraft.plateBase
+        }
+    }
+
+    private func save() {
+        guard !saving, !trimmedName.isEmpty else { return }
+        saving = true
+        errorText = nil
+        let food = SavedCustomFood(
+            id: editing?.id ?? UUID().uuidString,
+            name: trimmedName,
+            portionLabel: portion.trimmingCharacters(in: .whitespacesAndNewlines),
+            calories: Int(kcal) ?? 0,
+            protein: Double(protein) ?? 0,
+            carbs: Double(carbs) ?? 0,
+            fat: Double(fat) ?? 0,
+            kind: kind,
+            grams: gramsValue
+        )
+        let store = self.store
+        if editing != nil {
+            store.updateSavedCustomFood(food)
+            saving = false
+            if let onDone { onDone(); return }
+            close { onSaved(TTToastMessage(text: String(localized: "Changes saved"), style: .success)) }
+            return
+        }
+        store.addSavedCustomFood(food)
+        guard logToday else {
+            saving = false
+            if let onDone { onDone(); return }
+            close { onSaved(TTToastMessage(text: String(format: String(localized: "Saved %@"), food.name), style: .success)) }
+            return
+        }
+        Task {
+            do {
+                let saved = try await store.logSavedCustomFood(food)
+                saving = false
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                NotificationCenter.default.post(name: .ttMealSaved, object: nil)
+                let toast = store.addedToast(for: saved)
+                close { onSaved(toast) }
+            } catch {
+                // The food itself is saved; only logging it for today failed.
+                saving = false
+                errorText = error.localizedDescription.isEmpty ? String(localized: "Couldn’t save entry") : error.localizedDescription
+            }
+        }
     }
 }

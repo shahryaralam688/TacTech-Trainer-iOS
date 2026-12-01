@@ -2,11 +2,263 @@ import Foundation
 import Observation
 import UIKit
 
+/// A food the trainee created ("Custom food"). Stored on this device only, per user.
+struct SavedCustomFood: Codable, Identifiable, Hashable {
+    var id: String = UUID().uuidString
+    var name: String
+    /// Free text such as "1 bowl" or "250 ml".
+    var portionLabel: String
+    var calories: Int
+    var protein: Double
+    var carbs: Double
+    var fat: Double
+    /// "plate" | "piece" | "drink"
+    var kind: String
+    var grams: Double
+}
+
 extension AppStore {
+
+    // MARK: Saved custom foods + hidden frequent meals (per user, UserDefaults)
+
+    private var savedFoodsKey: String? { session.map { "tactech.savedFoods.\($0.userId)" } }
+    private var hiddenFrequentKey: String? { session.map { "tactech.hiddenFrequent.\($0.userId)" } }
+
+    /// Reads this user's saved foods. Called when the session is restored or signed in.
+    func loadSavedFoods() {
+        let defaults = UserDefaults.standard
+        if let key = savedFoodsKey, let data = defaults.data(forKey: key),
+           let list = try? JSONDecoder().decode([SavedCustomFood].self, from: data) {
+            savedCustomFoods = list
+        } else {
+            savedCustomFoods = []
+        }
+        if let key = hiddenFrequentKey, let names = defaults.array(forKey: key) as? [String] {
+            hiddenFrequentNames = Set(names)
+        } else {
+            hiddenFrequentNames = []
+        }
+    }
+
+    private func persistSavedFoods() {
+        let defaults = UserDefaults.standard
+        if let key = savedFoodsKey, let data = try? JSONEncoder().encode(savedCustomFoods) { defaults.set(data, forKey: key) }
+        if let key = hiddenFrequentKey { defaults.set(Array(hiddenFrequentNames), forKey: key) }
+    }
+
+    // The list is a local cache (instant, works offline). Changes apply here first, then sync in the background.
+
+    func addSavedCustomFood(_ food: SavedCustomFood) {
+        savedCustomFoods.removeAll { $0.id == food.id }
+        savedCustomFoods.insert(food, at: 0)
+        persistSavedFoods()
+        // Undo of a delete that has not been sent yet: just cancel that delete.
+        var ops = loadFoodOps()
+        if ops.contains(SavedFoodOp(kind: "delete", foodId: food.id)) {
+            ops.removeAll { $0 == SavedFoodOp(kind: "delete", foodId: food.id) }
+            saveFoodOps(ops)
+            return
+        }
+        enqueueFoodOp("create", food.id)
+        Task { await syncSavedFoodsNow() }
+    }
+
+    func updateSavedCustomFood(_ food: SavedCustomFood) {
+        if let i = savedCustomFoods.firstIndex(where: { $0.id == food.id }) {
+            savedCustomFoods[i] = food
+        } else {
+            savedCustomFoods.insert(food, at: 0)
+        }
+        persistSavedFoods()
+        enqueueFoodOp("update", food.id)
+        Task { await syncSavedFoodsNow() }
+    }
+
+    func deleteSavedCustomFood(id: String) {
+        savedCustomFoods.removeAll { $0.id == id }
+        persistSavedFoods()
+        var ops = loadFoodOps()
+        if ops.contains(SavedFoodOp(kind: "create", foodId: id)) {
+            // Never reached the server: forget it.
+            ops.removeAll { $0.foodId == id }
+            saveFoodOps(ops)
+            return
+        }
+        ops.removeAll { $0.foodId == id }
+        ops.append(SavedFoodOp(kind: "delete", foodId: id))
+        saveFoodOps(ops)
+        Task { await syncSavedFoodsNow() }
+    }
+
+    // MARK: Saved foods cloud sync (offline-first)
+
+    private struct SavedFoodOp: Codable, Equatable {
+        var kind: String   // "create" | "update" | "delete"
+        var foodId: String
+    }
+
+    private var foodOpsKey: String? { session.map { "tactech.savedFoodsPending.\($0.userId)" } }
+    private var foodMigratedKey: String? { session.map { "tactech.savedFoodsUploaded.\($0.userId)" } }
+
+    private func loadFoodOps() -> [SavedFoodOp] {
+        guard let key = foodOpsKey, let data = UserDefaults.standard.data(forKey: key),
+              let ops = try? JSONDecoder().decode([SavedFoodOp].self, from: data) else { return [] }
+        return ops
+    }
+
+    private func saveFoodOps(_ ops: [SavedFoodOp]) {
+        guard let key = foodOpsKey else { return }
+        if let data = try? JSONEncoder().encode(ops) { UserDefaults.standard.set(data, forKey: key) }
+    }
+
+    private func enqueueFoodOp(_ kind: String, _ id: String) {
+        var ops = loadFoodOps()
+        // A pending create / update already sends the latest local values.
+        if kind == "update", ops.contains(where: { $0.foodId == id && ($0.kind == "create" || $0.kind == "update") }) { return }
+        ops.append(SavedFoodOp(kind: kind, foodId: id))
+        saveFoodOps(ops)
+    }
+
+    /// Foods saved before cloud sync existed live only on this device: upload them once.
+    private func queueLocalFoodsOnce() {
+        guard let key = foodMigratedKey, !UserDefaults.standard.bool(forKey: key) else { return }
+        var ops = loadFoodOps()
+        for food in savedCustomFoods where !ops.contains(where: { $0.foodId == food.id }) {
+            ops.append(SavedFoodOp(kind: "create", foodId: food.id))
+        }
+        saveFoodOps(ops)
+        UserDefaults.standard.set(true, forKey: key)
+    }
+
+    /// Sends the queued changes in order. Stops at the first failure (offline etc.) and keeps the rest for later.
+    func syncSavedFoodsNow() async {
+        guard session?.role == .trainee, !isSyncingSavedFoods else { return }
+        isSyncingSavedFoods = true
+        defer { isSyncingSavedFoods = false }
+        while let op = loadFoodOps().first {
+            var ops = loadFoodOps()
+            func finish() { if let i = ops.firstIndex(of: op) { ops.remove(at: i) }; saveFoodOps(ops) }
+            switch op.kind {
+            case "create":
+                guard let food = savedCustomFoods.first(where: { $0.id == op.foodId }) else { finish(); continue }
+                do {
+                    let created = try await api.createCustomFood(CustomFoodBody(food))
+                    // The server's id replaces the temporary local one (also in the queue).
+                    if let i = savedCustomFoods.firstIndex(where: { $0.id == op.foodId }) { savedCustomFoods[i] = created }
+                    persistSavedFoods()
+                    ops = loadFoodOps().map { $0.foodId == op.foodId ? SavedFoodOp(kind: $0.kind, foodId: created.id) : $0 }
+                    if let i = ops.firstIndex(of: SavedFoodOp(kind: "create", foodId: created.id)) { ops.remove(at: i) }
+                    saveFoodOps(ops)
+                } catch { return }
+            case "update":
+                guard let food = savedCustomFoods.first(where: { $0.id == op.foodId }) else { finish(); continue }
+                do {
+                    _ = try await api.updateCustomFood(id: food.id, CustomFoodBody(food))
+                    finish()
+                } catch {
+                    if (error as? AppError)?.isNotFound == true {
+                        // Gone on the server: send it again as a new food.
+                        if let i = ops.firstIndex(of: op) { ops[i].kind = "create" }
+                        saveFoodOps(ops)
+                    } else { return }
+                }
+            case "delete":
+                do {
+                    try await api.deleteCustomFood(id: op.foodId)
+                    finish()
+                } catch {
+                    if (error as? AppError)?.isNotFound == true { finish() } else { return }
+                }
+            default:
+                finish()
+            }
+        }
+    }
+
+    /// Quiet refresh from the server (session restore, Nutrition opens). Never wipes the local list when the request fails.
+    func refreshSavedCustomFoods() async {
+        guard session?.role == .trainee else { return }
+        queueLocalFoodsOnce()
+        await syncSavedFoodsNow()
+        guard let server = try? await api.customFoods() else { return }
+        let ops = loadFoodOps()
+        let deleting = Set(ops.filter { $0.kind == "delete" }.map(\.foodId))
+        let creating = Set(ops.filter { $0.kind == "create" }.map(\.foodId))
+        let updating = Set(ops.filter { $0.kind == "update" }.map(\.foodId))
+        let local = savedCustomFoods
+        let pendingCreates = local.filter { creating.contains($0.id) }
+        let fromServer = server
+            .filter { !deleting.contains($0.id) && !creating.contains($0.id) }
+            .map { s in updating.contains(s.id) ? (local.first(where: { $0.id == s.id }) ?? s) : s }
+        savedCustomFoods = pendingCreates + fromServer
+        persistSavedFoods()
+    }
+
+    func hideFrequentMeal(name: String) {
+        hiddenFrequentNames.insert(name.lowercased())
+        persistSavedFoods()
+    }
+
+    func unhideFrequentMeal(name: String) {
+        hiddenFrequentNames.remove(name.lowercased())
+        persistSavedFoods()
+    }
+
+    /// Frequent meals the trainee has not removed from their list.
+    var visibleFrequentMeals: [FrequentMeal] {
+        frequentMeals.filter { !hiddenFrequentNames.contains($0.name.lowercased()) }
+    }
+
+    // MARK: 1-tap logging of saved foods
+
+    /// Logs a saved custom food as eaten right now. Returns the saved meal (for Undo).
+    @discardableResult
+    func logSavedCustomFood(_ food: SavedCustomFood) async throws -> Meal {
+        let meal = Meal(
+            id: UUID().uuidString, traineeId: currentTrainee?.id ?? "", name: food.name, eatenAt: Date(),
+            portionGrams: max(food.grams, 1),
+            macros: MacroEstimate(calories: food.calories, protein: food.protein, carbs: food.carbs, fat: food.fat),
+            source: "custom", isEstimate: false, status: "eaten", kind: food.kind,
+            detail: food.portionLabel.isEmpty ? nil : food.portionLabel
+        )
+        return try await saveMeal(meal, sendsEatenAt: true)
+    }
+
+    /// Logs a frequent meal again, as eaten right now, with its foods when it has them.
+    @discardableResult
+    func logFrequentMealAgain(_ m: FrequentMeal) async throws -> Meal {
+        let meal = Meal(
+            id: UUID().uuidString, traineeId: currentTrainee?.id ?? "", name: m.name, eatenAt: Date(),
+            portionGrams: max(m.portionGrams ?? 0, 1),
+            macros: MacroEstimate(calories: Int((m.calories ?? 0).rounded()), protein: m.proteinG ?? 0, carbs: m.carbsG ?? 0, fat: m.fatG ?? 0),
+            source: "log", isEstimate: true, status: "eaten", kind: m.kind, detail: m.detail
+        )
+        let bodies = (m.mealItems ?? []).isEmpty ? nil : m.mealItems?.map(\.asBody)
+        return try await saveMeal(meal, sendsEatenAt: true, items: bodies)
+    }
+
+    /// "Added <name>" with Undo (deletes that entry).
+    func addedToast(for saved: Meal) -> TTToastMessage {
+        TTToastMessage(
+            text: String(format: String(localized: "Added %@"), saved.name),
+            style: .success,
+            action: TTToastAction(title: String(localized: "Undo")) { [weak self] in
+                Task { @MainActor in
+                    try? await self?.deleteMeal(saved)
+                    await self?.refreshFrequentMeals()
+                    NotificationCenter.default.post(name: .ttMealSaved, object: nil)
+                }
+            }
+        )
+    }
 
     /// Saves a meal. With a `photo`, it is resized (JPEG, longest side 1600 px, at most 5 MB) and uploaded first;
     /// the meal is then saved with the returned `photoUrl`. Any failure is thrown (nothing is saved on upload failure).
-    func saveMeal(_ meal: Meal, photo: UIImage? = nil, sendsEatenAt: Bool = true, items: [MealItemBody]? = nil) async throws {
+    @discardableResult
+    func saveMeal(
+        _ meal: Meal, photo: UIImage? = nil, sendsEatenAt: Bool = true, items: [MealItemBody]? = nil,
+        announces: Bool = true
+    ) async throws -> Meal {
         var meal = meal
         var uploadedURL: String?
         if let photo {
@@ -38,17 +290,31 @@ extension AppStore {
                 status: meal.status,
                 kind: meal.kind,
                 detail: meal.detail,
-                items: items
+                items: items,
+                mealPlanSlotId: meal.mealPlanSlotId
             )
         )
         if let photo, let uploadedURL, let key = TTMealPhoto.resolvedURL(uploadedURL) {
             Task { await TTRemoteImageCache.shared.store(photo, for: key) }
         }
-        upsert(created ?? meal)
+        let saved = created ?? meal
+        upsert(saved)
         Task { await refreshFrequentMeals() }
         if let trainee = currentTrainee {
             await refreshDay(for: trainee.id, on: meal.eatenAt)
         }
+        if announces, session?.role == .trainee {
+            let eatenToday = meals(for: saved.traineeId, on: Date()).filter { !$0.isPlanned }.reduce(0) { $0 + $1.macros.calories }
+            mealFeedback = TTMealFeedbackData(
+                mealName: saved.name,
+                addedKcal: saved.macros.calories,
+                eatenTodayKcal: eatenToday,
+                goalKcal: currentTrainee?.dailyCalorieTarget ?? 0,
+                isPlanned: saved.isPlanned,
+                plannedTimeText: saved.isPlanned ? saved.eatenAt.formatted(date: .omitted, time: .shortened) : nil
+            )
+        }
+        return saved
     }
 
     /// Sends 1–5 meal photos for AI analysis. Each image is re-drawn at most 1024 px on the long edge (this also drops
@@ -133,6 +399,8 @@ extension AppStore {
         try await api.deleteMeal(id: meal.id)
         meals.removeAll { $0.id == meal.id }
         macrosByKey.removeValue(forKey: macroKey(meal.traineeId, on: meal.eatenAt))
+        // A plan slot may have been un-logged: take the server's completed list again.
+        if meal.mealPlanSlotId != nil { Task { await loadActiveTraineeMealPlan() } }
     }
 
     /// PATCH /trainee/meals/{id}. Throws on failure; the local list is updated from the server's answer.
@@ -148,6 +416,14 @@ extension AppStore {
             if let v = changes.macros { local.macros = v }
             if let v = changes.status { local.status = v }
             if let v = changes.detail { local.detail = v }
+            if let v = changes.name { local.name = v }
+            if let v = changes.kind { local.kind = v }
+            if let v = changes.items { local.items = v.map(AnalyzedMealItem.init(body:)) }
+            if let v = changes.photoUrl { local.photoUrl = v }
+        }
+        // The server's answer may not echo the foods back: keep the ones just saved.
+        if local.items == nil || (changes.items != nil && updated?.items == nil), let v = changes.items {
+            local.items = v.map(AnalyzedMealItem.init(body:))
         }
         upsert(local)
         macrosByKey.removeValue(forKey: macroKey(meal.traineeId, on: meal.eatenAt))

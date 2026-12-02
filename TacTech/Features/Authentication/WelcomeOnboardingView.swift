@@ -3,122 +3,144 @@ import SwiftUI
 struct OnboardingPage: Identifiable, Equatable {
     let id: Int
     let imageName: String
-    let title: String
-    let subtitle: String
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
 }
 
 struct WelcomeOnboardingView: View {
     let onFinished: () -> Void
+    var onSignIn: (() -> Void)? = nil
 
-    @State private var pageIndex: Int? = 0
+    @State private var currentIndex = 0
 
     private let pages: [OnboardingPage] = [
         OnboardingPage(
             id: 0,
             imageName: "OnboardingHero",
-            title: "Welcome to\nTacTech",
-            subtitle: "Train with clarity."
+            title: "Train with Clarity",
+            subtitle: "Real coaches, structured workouts, and daily accountability in one place."
         ),
         OnboardingPage(
             id: 1,
-            imageName: "OnboardingPlans",
-            title: "Personalized\nFitness Plans",
-            subtitle: "Choose your own fitness journey with AI."
+            imageName: "OnboardingWorkouts",
+            title: "Built for Every Session",
+            subtitle: "Follow your plan, track every set and rest timer, and stay in sync on Lock Screen & Apple Watch."
         ),
         OnboardingPage(
             id: 2,
-            imageName: "OnboardingMetrics",
-            title: "Health Metrics &\nFitness Analytics",
-            subtitle: "Monitor your health profile with ease."
-        ),
-        OnboardingPage(
-            id: 3,
-            imageName: "OnboardingWorkouts",
-            title: "Extensive Workout\nLibraries",
-            subtitle: "Explore ~100K exercises made for you!"
-        ),
-        OnboardingPage(
-            id: 4,
-            imageName: "OnboardingCoach",
-            title: "Virtual AI Coach\nMentoring",
-            subtitle: "Say goodbye to manual coaching!"
-        ),
-        OnboardingPage(
-            id: 5,
             imageName: "OnboardingNutrition",
-            title: "Nutrition &\nDiet Guidance",
-            subtitle: "Lose weight and get fit with TacTech!"
+            title: "Smart Nutrition & AI Scan",
+            subtitle: "Snap your plate to inspect macros, follow your coach's meal plan, and stay on target."
         )
     ]
 
-    private var currentIndex: Int {
-        min(max(pageIndex ?? 0, 0), pages.count - 1)
+    private var isLastPage: Bool {
+        currentIndex >= pages.count - 1
     }
 
     var body: some View {
         ZStack {
-            GeometryReader { geo in
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 0) {
-                        ForEach(pages) { page in
-                            OnboardingSlideView(page: page)
-                                .frame(width: geo.size.width, height: geo.size.height)
-                                .id(page.id)
-                        }
-                    }
-                    .scrollTargetLayout()
+            TabView(selection: $currentIndex) {
+                ForEach(pages) { page in
+                    OnboardingSlideView(page: page)
+                        .tag(page.id)
                 }
-                .scrollTargetBehavior(.paging)
-                .scrollPosition(id: $pageIndex)
-                .scrollIndicators(.hidden)
             }
+            .tabViewStyle(.page(indexDisplayMode: .never))
             .ignoresSafeArea()
 
+            // Top dark vignette so status bar and Skip remain readable on every photo.
             VStack(spacing: 0) {
-                OnboardingProgressBar(count: pages.count, current: currentIndex)
-                    .padding(.top, 10)
-                    .allowsHitTesting(false)
+                LinearGradient(
+                    colors: [Color.black.opacity(0.60), .clear],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 140)
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
+                Spacer()
+            }
 
-                Color.clear
-                    .allowsHitTesting(false)
+            VStack(spacing: 0) {
+                // Top bar: trailing Skip button
+                HStack {
+                    Spacer()
+                    Button(action: onFinished) {
+                        Text("Skip")
+                            .font(TTFont.workSans(15, weight: .semibold))
+                            .foregroundStyle(Color.white.opacity(0.85))
+                            .padding(.horizontal, 12)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 12)
+                .padding(.top, 4)
 
-                HStack(spacing: TTSpace.sm) {
-                    OnboardingArrowButton(
-                        imageName: "OnboardingArrowLeft",
-                        label: "Back",
-                        enabled: currentIndex > 0
-                    ) {
-                        go(to: currentIndex - 1)
+                Spacer()
+
+                // Bottom controls: animated dots + full-width orange CTA + Sign In link
+                VStack(spacing: 16) {
+                    HStack(spacing: 8) {
+                        ForEach(pages) { page in
+                            let isActive = page.id == currentIndex
+                            Capsule()
+                                .fill(isActive ? TTColor.actionOrange : Color.white.opacity(0.35))
+                                .frame(width: isActive ? 20 : 6, height: 6)
+                        }
                     }
-                    OnboardingArrowButton(
-                        imageName: "OnboardingArrowRight",
-                        label: "Next",
-                        enabled: true
-                    ) {
-                        advance()
+                    .animation(.spring(response: 0.3, dampingFraction: 0.8), value: currentIndex)
+                    .padding(.bottom, 4)
+
+                    Button(action: advance) {
+                        Text(isLastPage ? "Get Started" : "Continue")
+                            .font(TTFont.workSans(17, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 54)
+                            .background(TTColor.actionOrange)
+                            .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
                     }
+                    .buttonStyle(TTPressStyle())
+
+                    Button {
+                        if let onSignIn {
+                            onSignIn()
+                        } else {
+                            onFinished()
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text("Already have an account?")
+                                .foregroundStyle(Color.white.opacity(0.72))
+                            Text("Sign in")
+                                .foregroundStyle(TTColor.actionOrange)
+                                .fontWeight(.semibold)
+                        }
+                        .font(TTFont.workSans(14, weight: .medium))
+                        .frame(minHeight: 36)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
                 .padding(.horizontal, TTSpace.screen)
-                .padding(.bottom, 6)
-                .contentShape(Rectangle())
+                .padding(.bottom, 12)
             }
             .safeAreaPadding(.top)
             .safeAreaPadding(.bottom)
         }
+        .background(Color(red: 13 / 255, green: 13 / 255, blue: 15 / 255).ignoresSafeArea())
         .preferredColorScheme(.dark)
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    private func go(to index: Int) {
-        guard pages.indices.contains(index) else { return }
-        withAnimation(.easeInOut(duration: 0.28)) {
-            pageIndex = index
-        }
-    }
-
     private func advance() {
         if currentIndex < pages.count - 1 {
-            go(to: currentIndex + 1)
+            withAnimation(.easeInOut(duration: 0.28)) {
+                currentIndex += 1
+            }
         } else {
             onFinished()
         }
@@ -127,6 +149,8 @@ struct WelcomeOnboardingView: View {
 
 private struct OnboardingSlideView: View {
     let page: OnboardingPage
+
+    private let charcoalBottom = Color(red: 13 / 255, green: 13 / 255, blue: 15 / 255)
 
     var body: some View {
         GeometryReader { geo in
@@ -139,88 +163,39 @@ private struct OnboardingSlideView: View {
 
                 LinearGradient(
                     stops: [
-                        .init(color: .clear, location: 0.38),
-                        .init(color: TTPurple.p100.opacity(0.55), location: 0.62),
-                        .init(color: TTPurple.p100.opacity(0.92), location: 1)
+                        .init(color: .clear, location: 0.34),
+                        .init(color: charcoalBottom.opacity(0.68), location: 0.60),
+                        .init(color: charcoalBottom.opacity(0.96), location: 0.84),
+                        .init(color: charcoalBottom, location: 1.0)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
                 )
 
-                VStack(spacing: 14) {
+                VStack(spacing: 12) {
                     Spacer()
                     Text(page.title)
-                        .font(TTFont.display(34))
-                        .foregroundStyle(TTColor.inkOnDark)
+                        .font(TTFont.workSans(32, weight: .bold))
+                        .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.82)
                         .frame(maxWidth: .infinity)
                     Text(page.subtitle)
-                        .font(TTFont.textXL())
-                        .foregroundStyle(TTColor.inkOnDarkMuted)
+                        .font(TTFont.workSans(16, weight: .regular))
+                        .foregroundStyle(Color.white.opacity(0.76))
                         .multilineTextAlignment(.center)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, 28)
-                .padding(.bottom, 160)
+                .padding(.bottom, 210)
             }
         }
         .ignoresSafeArea()
     }
 }
 
-private struct OnboardingProgressBar: View {
-    let count: Int
-    let current: Int
-
-    private var progress: CGFloat {
-        guard count > 0 else { return 0 }
-        return CGFloat(current + 1) / CGFloat(count)
-    }
-
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(TTPurple.p50.opacity(0.45))
-                Capsule()
-                    .fill(TTColor.inkOnDark)
-                    .frame(width: max(geo.size.width * progress, geo.size.height))
-            }
-        }
-        .frame(width: 152, height: 4)
-        .frame(maxWidth: .infinity)
-        .animation(.easeInOut(duration: 0.28), value: current)
-    }
-}
-
-private struct OnboardingArrowButton: View {
-    let imageName: String
-    let label: String
-    var enabled: Bool = true
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(imageName)
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 22, height: 20)
-                .foregroundStyle(TTPurple.p100)
-                .frame(maxWidth: .infinity)
-                .frame(height: TTSpace.heroButtonHeight)
-                .background(TTColor.inkOnDark)
-                .clipShape(RoundedRectangle(cornerRadius: TTRadius.buttonHero, style: .continuous))
-        }
-        .buttonStyle(TTPressStyle())
-        .contentShape(RoundedRectangle(cornerRadius: TTRadius.lg, style: .continuous))
-        .opacity(enabled ? 1 : 0.38)
-        .disabled(!enabled)
-        .accessibilityLabel(label)
-    }
-}
-
 #Preview("Welcome Onboarding") {
-    WelcomeOnboardingView(onFinished: {})
+    WelcomeOnboardingView(onFinished: {}, onSignIn: {})
 }

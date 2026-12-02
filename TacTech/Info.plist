@@ -54,6 +54,8 @@
 	<string>TacTech uses the microphone for voice notes, live calls, and vocal fitness assessment.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>TacTech uses your photos for profile pictures and to estimate nutrition from meals.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>TACTECH_API_BASE_URL</key>
 	<string>$(TACTECH_API_BASE_URL)</string>
 	<key>UIAppFonts</key>

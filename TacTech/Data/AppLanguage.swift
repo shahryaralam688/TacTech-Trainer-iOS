@@ -7,14 +7,18 @@ enum AppLanguage: String, CaseIterable, Identifiable, Codable, Hashable {
     case arabic = "ar"
     case chineseSimplified = "zh-Hans"
     case french = "fr"
+    case german = "de"
     case hindi = "hi"
+    case portuguese = "pt-BR"
     case spanish = "es"
+    case turkish = "tr"
+    case urdu = "ur"
 
     var id: String { rawValue }
 
     var locale: Locale { Locale(identifier: rawValue) }
 
-    var isRTL: Bool { self == .arabic }
+    var isRTL: Bool { self == .arabic || self == .urdu }
 
     var layoutDirection: LayoutDirection {
         isRTL ? .rightToLeft : .leftToRight
@@ -28,7 +32,11 @@ enum AppLanguage: String, CaseIterable, Identifiable, Codable, Hashable {
         case .arabic: "Arabic"
         case .chineseSimplified: "Chinese (Simplified)"
         case .french: "French"
+        case .german: "German"
         case .hindi: "Hindi"
+        case .portuguese: "Portuguese"
+        case .turkish: "Turkish"
+        case .urdu: "Urdu"
         }
     }
 
@@ -40,7 +48,11 @@ enum AppLanguage: String, CaseIterable, Identifiable, Codable, Hashable {
         case .arabic: "العربية"
         case .chineseSimplified: "简体中文"
         case .french: "Français"
+        case .german: "Deutsch"
         case .hindi: "हिन्दी"
+        case .portuguese: "Português"
+        case .turkish: "Türkçe"
+        case .urdu: "اردو"
         }
     }
 
@@ -72,6 +84,18 @@ enum AppLanguage: String, CaseIterable, Identifiable, Codable, Hashable {
             // Other Chinese variants → Simplified for v1.
             return .chineseSimplified
         }
+        if lower == "pt" || lower.hasPrefix("pt-") {
+            return .portuguese
+        }
+        if lower == "ur" || lower.hasPrefix("ur-") {
+            return .urdu
+        }
+        if lower == "de" || lower.hasPrefix("de-") {
+            return .german
+        }
+        if lower == "tr" || lower.hasPrefix("tr-") {
+            return .turkish
+        }
         let primary = lower.split(separator: "-").first.map(String.init) ?? lower
         return AppLanguage(rawValue: primary) ?? AppLanguage(rawValue: raw)
     }
@@ -91,8 +115,16 @@ enum AppLanguage: String, CaseIterable, Identifiable, Codable, Hashable {
             return .chineseSimplified
         case "fr":
             return .french
+        case "de":
+            return .german
         case "hi":
             return .hindi
+        case "pt", "pt-br", "pt-pt", "br":
+            return .portuguese
+        case "tr":
+            return .turkish
+        case "ur", "ur-pk", "ur-in", "pk":
+            return .urdu
         case "jp", "it", "ru":
             return .english
         default:

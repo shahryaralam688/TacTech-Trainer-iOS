@@ -26,11 +26,20 @@ struct AuthFlowView: View {
                         onSignup: { path.append(.signup) }
                     )
                 } else {
-                    WelcomeOnboardingView {
-                        withAnimation(.easeInOut(duration: 0.35)) {
-                            hasCompletedWelcome = true
+                    WelcomeOnboardingView(
+                        onFinished: {
+                            withAnimation(.easeInOut(duration: 0.35)) {
+                                hasCompletedWelcome = true
+                            }
+                            path.append(.signup)
+                        },
+                        onSignIn: {
+                            withAnimation(.easeInOut(duration: 0.35)) {
+                                hasCompletedWelcome = true
+                            }
+                            path.append(.login)
                         }
-                    }
+                    )
                 }
             }
             .navigationDestination(for: AuthRoute.self) { route in

@@ -68,6 +68,7 @@ struct ActiveWorkoutView: View {
             header: { progress in
                 TTDarkPageHeader(title: day?.title ?? plan.title, collapseProgress: progress) {
                     WatchSessionManager.shared.sendWorkoutState(isActive: false, workoutName: "", startTime: nil)
+                    WorkoutLiveActivityManager.shared.end()
                     dismiss()
                 }
             }
@@ -238,6 +239,7 @@ struct ActiveWorkoutView: View {
                     // Fallback: save a local log when session API was unavailable.
                     guard let trainee = store.currentTrainee else {
                         WatchSessionManager.shared.sendWorkoutState(isActive: false, workoutName: "", startTime: nil)
+                        WorkoutLiveActivityManager.shared.end()
                         showComplete = false
                         dismiss()
                         return
@@ -258,6 +260,7 @@ struct ActiveWorkoutView: View {
                     )
                 }
                 WatchSessionManager.shared.sendWorkoutState(isActive: false, workoutName: "", startTime: nil)
+                WorkoutLiveActivityManager.shared.end()
                 showComplete = false
                 dismiss()
             }
@@ -267,6 +270,7 @@ struct ActiveWorkoutView: View {
                   let cmd = note.object as? WatchWorkoutCommand,
                   cmd == .endWorkout else { return }
             WatchSessionManager.shared.sendWorkoutState(isActive: false, workoutName: "", startTime: nil)
+            WorkoutLiveActivityManager.shared.end()
             dismiss()
         }
     }
@@ -285,6 +289,16 @@ struct ActiveWorkoutView: View {
             currentSetLabel: setLabel,
             isResting: false,
             restEndTime: nil
+        )
+        WorkoutLiveActivityManager.shared.startOrUpdate(
+            workoutName: day?.title ?? plan.title,
+            startedAt: workoutStartedAt,
+            exerciseName: exName,
+            setLabel: setLabel,
+            exerciseIndex: activeExerciseIndex + 1,
+            totalExercises: max(1, exercises.count),
+            isResting: false,
+            restEndDate: nil
         )
     }
 
@@ -374,6 +388,7 @@ struct ActiveWorkoutView: View {
 struct GuidedWorkoutFlow: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     let exercises: [WorkoutExercise]
     let planTitle: String
@@ -588,7 +603,7 @@ struct GuidedWorkoutFlow: View {
         syncWatchLiveState()
     }
 
-    private func syncWatchLiveState() {
+    private func liveActivitySnapshot() -> (exerciseName: String, setLabel: String, isResting: Bool, restEnd: Date?) {
         let isRestingNow = phase == .rest
         let exerciseName: String = if isRestingNow {
             upNextExercise?.name ?? currentExercise?.name ?? planTitle
@@ -612,6 +627,70 @@ struct GuidedWorkoutFlow: View {
             return ""
         }()
         let restEnd = isRestingNow ? Date().addingTimeInterval(TimeInterval(max(0, restSeconds))) : nil
+        return (exerciseName, setLabel, isRestingNow, restEnd)
+    }
+
+    private func pushLiveActivitySnapshotAsync() async {
+        let snap = liveActivitySnapshot()
+        await WorkoutLiveActivityManager.shared.startOrUpdateAsync(
+            workoutName: planTitle,
+            startedAt: workoutStartedAt,
+            exerciseName: snap.exerciseName,
+            setLabel: snap.setLabel,
+            exerciseIndex: exerciseIndex + 1,
+            totalExercises: max(1, exercises.count),
+            isResting: snap.isResting,
+            restEndDate: snap.restEnd
+        )
+    }
+
+    private func logSetAndSyncLiveActivity() async {
+        guard let item = currentItem, let set = currentSet, !isSavingSet else { return }
+        if logs.contains(where: { $0.exerciseId == item.exerciseId && $0.setNumber == set.setNumber }) {
+            doAdvance()
+            await pushLiveActivitySnapshotAsync()
+            return
+        }
+        if !timerRunning { timerRunning = true }
+        let weightKg = set.weightKg ?? item.recommendedWeightKg ?? 0
+        let setSeconds = setStartedAt.map { max(0, Int(Date().timeIntervalSince($0))) }
+
+        guard let sid = sessionId else {
+            let localLog = WorkoutSetLog(
+                id: UUID().uuidString,
+                exerciseId: item.exerciseId,
+                setNumber: set.setNumber,
+                reps: set.reps,
+                weightKg: weightKg,
+                durationSeconds: setSeconds
+            )
+            logs.append(localLog)
+            doAdvance()
+            await pushLiveActivitySnapshotAsync()
+            return
+        }
+
+        let info = PendingSetInfo(
+            sessionId: sid,
+            exerciseId: item.exerciseId,
+            setNumber: set.setNumber,
+            reps: set.reps,
+            weightKg: weightKg,
+            durationSeconds: setSeconds
+        )
+        pendingSet = info
+        isSavingSet = true
+        saveError = nil
+        await commitSet(info)
+        await pushLiveActivitySnapshotAsync()
+    }
+
+    private func syncWatchLiveState() {
+        let snap = liveActivitySnapshot()
+        let isRestingNow = snap.isResting
+        let exerciseName = snap.exerciseName
+        let setLabel = snap.setLabel
+        let restEnd = snap.restEnd
         let targetExercise = isRestingNow ? (upNextExercise ?? currentExercise) : currentExercise
         let targetSet = isRestingNow ? upNextSet : currentSet
         let repsValue = targetSet?.reps ?? 0
@@ -648,6 +727,16 @@ struct GuidedWorkoutFlow: View {
             overallProgress: overallProgress,
             restTotalSeconds: restTotal,
             ctaLabel: ctaText
+        )
+        WorkoutLiveActivityManager.shared.startOrUpdate(
+            workoutName: planTitle,
+            startedAt: workoutStartedAt,
+            exerciseName: exerciseName,
+            setLabel: setLabel,
+            exerciseIndex: exerciseIndex + 1,
+            totalExercises: max(1, exercises.count),
+            isResting: isRestingNow,
+            restEndDate: restEnd
         )
     }
     var body: some View {
@@ -732,6 +821,29 @@ struct GuidedWorkoutFlow: View {
             timerRunning = true
             if setStartedAt == nil { setStartedAt = Date() }
             syncWatchLiveState()
+            WorkoutLiveActivityManager.shared.actionHandler = { command in
+                switch command {
+                case .completeSet:
+                    if phase == .rest, let started = restStartedAt {
+                        let targetRest = max(0, currentItem?.restSeconds ?? 90)
+                        if Int(Date().timeIntervalSince(started)) >= targetRest {
+                            restSeconds = 0
+                            advanceAfterRest()
+                        }
+                    }
+                    if phase == .exercise {
+                        await logSetAndSyncLiveActivity()
+                    }
+                case .skipRest:
+                    if phase == .rest {
+                        advanceAfterRest()
+                        await pushLiveActivitySnapshotAsync()
+                    }
+                }
+            }
+        }
+        .onDisappear {
+            WorkoutLiveActivityManager.shared.actionHandler = nil
         }
         .onReceive(NotificationCenter.default.publisher(for: .watchWorkoutCommand)) { note in
             guard let cmd = note.object as? WatchWorkoutCommand else { return }
@@ -747,12 +859,29 @@ struct GuidedWorkoutFlow: View {
             case .endWorkout:
                 finishRestTiming()
                 WatchSessionManager.shared.sendWorkoutState(isActive: false, workoutName: "", startTime: nil)
+                WorkoutLiveActivityManager.shared.end()
                 if !logs.isEmpty {
                     onFinish(elapsed, totalRestSeconds)
                 }
                 dismiss()
             case .startWorkout:
                 break
+            }
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            guard newPhase == .active else { return }
+            if phase == .rest, let started = restStartedAt {
+                let targetRest = max(0, currentItem?.restSeconds ?? 90)
+                let elapsedRest = Int(Date().timeIntervalSince(started))
+                if elapsedRest >= targetRest {
+                    restSeconds = 0
+                    advanceAfterRest()
+                } else {
+                    restSeconds = max(1, targetRest - elapsedRest)
+                    syncWatchLiveState()
+                }
+            } else {
+                syncWatchLiveState()
             }
         }
         .onReceive(timer) { _ in
@@ -766,6 +895,7 @@ struct GuidedWorkoutFlow: View {
         .confirmationDialog("Leave workout?", isPresented: $showExitConfirm, titleVisibility: .visible) {
             Button("Leave workout", role: .destructive) {
                 WatchSessionManager.shared.sendWorkoutState(isActive: false, workoutName: "", startTime: nil)
+                WorkoutLiveActivityManager.shared.end()
                 dismiss()
             }
             Button("Stay in workout", role: .cancel) {}

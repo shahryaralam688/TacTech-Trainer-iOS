@@ -117,11 +117,17 @@
 		B3CEAAEA715646F0AC6D1830 /* TTSelectionControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 381EC70FC6714A08939166EA /* TTSelectionControls.swift */; };
 		B50F47ACEEAE44CB9771A346 /* AuthSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8E05A42FFC4F0EA903F729 /* AuthSession.swift */; };
 		B595767030BEE68D000BA36E /* TacTechWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B595766630BEE68C000BA36E /* TacTechWatch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B59576B630BF4927000BA36E /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B59576B530BF4927000BA36E /* WidgetKit.framework */; };
+		B59576B830BF4927000BA36E /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B59576B730BF4927000BA36E /* SwiftUI.framework */; };
+		B59576C530BF4929000BA36E /* TacTechWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B59576B330BF4927000BA36E /* TacTechWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B7F3A18263EFDA9898BA2EE6 /* PersonalInformationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01ECFC8485C4F0DEF419FADF /* PersonalInformationSettingsView.swift */; };
 		BA235065FFD4C8A81AE9B126 /* TTTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BDE487A7E93D38999DE7C9F /* TTTheme.swift */; };
 		BA33063FB2E3463CB66857C8 /* AIStoreKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CCEACD6BB0D49BD86E09072 /* AIStoreKitService.swift */; };
 		BA330640B2E3463CB66857C9 /* WatchSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CCEACD7BB0D49BD86E09073 /* WatchSessionManager.swift */; };
 		BA330641B2E3463CB66857D0 /* WatchWorkoutModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CCEACD8BB0D49BD86E09074 /* WatchWorkoutModels.swift */; };
+		BA330642B2E3463CB66857D1 /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CCEACD9BB0D49BD86E09075 /* WorkoutActivityAttributes.swift */; };
+		BA330643B2E3463CB66857D2 /* WorkoutLiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CCEACDABB0D49BD86E09076 /* WorkoutLiveActivityManager.swift */; };
+		BA330644B2E3463CB66857D3 /* WorkoutLiveIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CCEACDBBB0D49BD86E09077 /* WorkoutLiveIntents.swift */; };
 		BA67300B2FACEF53B89BC71F /* NotificationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F76BDACCB42E6FCBC0CD87F9 /* NotificationStore.swift */; };
 		C1A0CAC5E000000000000001 /* FormStudioClipCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A0CAC5E000000000000002 /* FormStudioClipCache.swift */; };
 		C446B846AEAC1BEF86C2F6EF /* NutritionEntrySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B7FCDE7C2CFCD8106CC88E4 /* NutritionEntrySheet.swift */; };
@@ -163,6 +169,13 @@
 			remoteGlobalIDString = B595766530BEE68C000BA36E;
 			remoteInfo = "TacTechWatch Watch App";
 		};
+		B59576C330BF4929000BA36E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 57A713B3B812021EDED392CF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B59576B230BF4927000BA36E;
+			remoteInfo = TacTechWidgetsExtension;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -177,6 +190,17 @@
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B59576C630BF4929000BA36E /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B59576C530BF4929000BA36E /* TacTechWidgetsExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -188,6 +212,9 @@
 		0CCEACD6BB0D49BD86E09072 /* AIStoreKitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIStoreKitService.swift; sourceTree = "<group>"; };
 		0CCEACD7BB0D49BD86E09073 /* WatchSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSessionManager.swift; sourceTree = "<group>"; };
 		0CCEACD8BB0D49BD86E09074 /* WatchWorkoutModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutModels.swift; sourceTree = "<group>"; };
+		0CCEACD9BB0D49BD86E09075 /* WorkoutActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityAttributes.swift; sourceTree = "<group>"; };
+		0CCEACDABB0D49BD86E09076 /* WorkoutLiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutLiveActivityManager.swift; sourceTree = "<group>"; };
+		0CCEACDBBB0D49BD86E09077 /* WorkoutLiveIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutLiveIntents.swift; sourceTree = "<group>"; };
 		0ED25703147A11C67180D88E /* TacTech.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TacTech.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0F1040B0DB9AB946BB8CFD84 /* TTSearchCatalogs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTSearchCatalogs.swift; sourceTree = "<group>"; };
 		135C525DA69BDD5BA63661EB /* TrainerAssessment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainerAssessment.swift; sourceTree = "<group>"; };
@@ -287,6 +314,9 @@
 		B2C3D4E5F60718293A4B5C6D /* TraineeDetailPerformanceSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraineeDetailPerformanceSections.swift; sourceTree = "<group>"; };
 		B3CFDC711456575E4EA577B3 /* HumanCallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HumanCallView.swift; sourceTree = "<group>"; };
 		B595766630BEE68C000BA36E /* TacTechWatch Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "TacTechWatch Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		B59576B330BF4927000BA36E /* TacTechWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TacTechWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B59576B530BF4927000BA36E /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		B59576B730BF4927000BA36E /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		B718E90028A5AFE3DB560DC5 /* MealPlansView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealPlansView.swift; sourceTree = "<group>"; };
 		B7ABE0278CC2F0399812AA79 /* TraineeProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraineeProgressView.swift; sourceTree = "<group>"; };
 		B7F2924C538BB72898F38872 /* ChatModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatModels.swift; sourceTree = "<group>"; };
@@ -333,10 +363,28 @@
 		FAB504E59D690C37C99EA1A0 /* TraineeRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraineeRootView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B59576C930BF4929000BA36E /* Exceptions for "TacTechWidgets" folder in "TacTechWidgetsExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B59576B230BF4927000BA36E /* TacTechWidgetsExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		B595766730BEE68C000BA36E /* TacTechWatch Watch App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = "TacTechWatch Watch App";
+			sourceTree = "<group>";
+		};
+		B59576B930BF4927000BA36E /* TacTechWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B59576C930BF4929000BA36E /* Exceptions for "TacTechWidgets" folder in "TacTechWidgetsExtension" target */,
+			);
+			path = TacTechWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -349,6 +397,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B59576B030BF4927000BA36E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B59576B830BF4927000BA36E /* SwiftUI.framework in Frameworks */,
+				B59576B630BF4927000BA36E /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -357,6 +414,7 @@
 			children = (
 				0ED25703147A11C67180D88E /* TacTech.app */,
 				B595766630BEE68C000BA36E /* TacTechWatch Watch App.app */,
+				B59576B330BF4927000BA36E /* TacTechWidgetsExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -452,6 +510,9 @@
 				0CCEACD6BB0D49BD86E09072 /* AIStoreKitService.swift */,
 				0CCEACD7BB0D49BD86E09073 /* WatchSessionManager.swift */,
 				0CCEACD8BB0D49BD86E09074 /* WatchWorkoutModels.swift */,
+				0CCEACD9BB0D49BD86E09075 /* WorkoutActivityAttributes.swift */,
+				0CCEACDABB0D49BD86E09076 /* WorkoutLiveActivityManager.swift */,
+				0CCEACDBBB0D49BD86E09077 /* WorkoutLiveIntents.swift */,
 				A6268A75E98D4415AF385559 /* BoostCheckoutPresenter.swift */,
 				C3E2C8C39E6C61201D4F5061 /* CoachImpressionTracker.swift */,
 				2598002E6583EEFE1C123267 /* ChatAPI.swift */,
@@ -559,6 +620,15 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
+		B59576B430BF4927000BA36E /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				B59576B530BF4927000BA36E /* WidgetKit.framework */,
+				B59576B730BF4927000BA36E /* SwiftUI.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		B5CBBE0AF59279F2AD6C666F /* Chat */ = {
 			isa = PBXGroup;
 			children = (
@@ -658,6 +728,8 @@
 				482A29B223A16FFADC24E42B /* LocalConfig */,
 				8162B5B3D519838E25B79AEE /* TacTech */,
 				B595766730BEE68C000BA36E /* TacTechWatch Watch App */,
+				B59576B930BF4927000BA36E /* TacTechWidgets */,
+				B59576B430BF4927000BA36E /* Frameworks */,
 				038473BFC514A3ACFC1BE220 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -672,11 +744,13 @@
 				0B8CF43BCBF79B3E51C2A0DB /* Sources */,
 				155224CB017C8F41EA3039BD /* Resources */,
 				B595767130BEE68D000BA36E /* Embed Watch Content */,
+				B59576C630BF4929000BA36E /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				B595766F30BEE68D000BA36E /* PBXTargetDependency */,
+				B59576C430BF4929000BA36E /* PBXTargetDependency */,
 			);
 			name = TacTech;
 			packageProductDependencies = (
@@ -707,6 +781,28 @@
 			productReference = B595766630BEE68C000BA36E /* TacTechWatch Watch App.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B59576B230BF4927000BA36E /* TacTechWidgetsExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B59576CA30BF4929000BA36E /* Build configuration list for PBXNativeTarget "TacTechWidgetsExtension" */;
+			buildPhases = (
+				B59576AF30BF4927000BA36E /* Sources */,
+				B59576B030BF4927000BA36E /* Frameworks */,
+				B59576B130BF4927000BA36E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B59576B930BF4927000BA36E /* TacTechWidgets */,
+			);
+			name = TacTechWidgetsExtension;
+			packageProductDependencies = (
+			);
+			productName = TacTechWidgetsExtension;
+			productReference = B59576B330BF4927000BA36E /* TacTechWidgetsExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -724,6 +820,9 @@
 					B595766530BEE68C000BA36E = {
 						CreatedOnToolsVersion = 27.2;
 					};
+					B59576B230BF4927000BA36E = {
+						CreatedOnToolsVersion = 27.2;
+					};
 				};
 			};
 			buildConfigurationList = BA8CB1472F37C27902FA3E7A /* Build configuration list for PBXProject "TacTech" */;
@@ -736,7 +835,11 @@
 				ar,
 				"zh-Hans",
 				fr,
+				de,
 				hi,
+				"pt-BR",
+				tr,
+				ur,
 			);
 			mainGroup = FF29E835D8A4CD5D00B3EFF3;
 			minimizedProjectReferenceProxies = 1;
@@ -747,6 +850,7 @@
 			targets = (
 				9DF553A43CA27081C301A067 /* TacTech */,
 				B595766530BEE68C000BA36E /* TacTechWatch Watch App */,
+				B59576B230BF4927000BA36E /* TacTechWidgetsExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -775,6 +879,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B59576B130BF4927000BA36E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -787,6 +898,9 @@
 				BA33063FB2E3463CB66857C8 /* AIStoreKitService.swift in Sources */,
 				BA330640B2E3463CB66857C9 /* WatchSessionManager.swift in Sources */,
 				BA330641B2E3463CB66857D0 /* WatchWorkoutModels.swift in Sources */,
+				BA330642B2E3463CB66857D1 /* WorkoutActivityAttributes.swift in Sources */,
+				BA330643B2E3463CB66857D2 /* WorkoutLiveActivityManager.swift in Sources */,
+				BA330644B2E3463CB66857D3 /* WorkoutLiveIntents.swift in Sources */,
 				29293B1BECB922B1B7E4C62F /* APIClient.swift in Sources */,
 				D51BF30312D7BBA6F207A834 /* APIClient+Auth.swift in Sources */,
 				15899F5AE4EE1E77BF15DD36 /* APIClient+Meals.swift in Sources */,
@@ -928,6 +1042,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B59576AF30BF4927000BA36E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -935,6 +1056,11 @@
 			isa = PBXTargetDependency;
 			target = B595766530BEE68C000BA36E /* TacTechWatch Watch App */;
 			targetProxy = B595766E30BEE68D000BA36E /* PBXContainerItemProxy */;
+		};
+		B59576C430BF4929000BA36E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B59576B230BF4927000BA36E /* TacTechWidgetsExtension */;
+			targetProxy = B59576C330BF4929000BA36E /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1141,6 +1267,75 @@
 			};
 			name = Release;
 		};
+		B59576C730BF4929000BA36E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7L4359M6G7;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TacTechWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = TacTechWidgets;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tactech.trainer.shahryar.TacTechWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B59576C830BF4929000BA36E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7L4359M6G7;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TacTechWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = TacTechWidgets;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tactech.trainer.shahryar.TacTechWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 		E2D4E95DAACA0A68D3047105 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1220,6 +1415,15 @@
 			buildConfigurations = (
 				B595767230BEE68D000BA36E /* Debug */,
 				B595767330BEE68D000BA36E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B59576CA30BF4929000BA36E /* Build configuration list for PBXNativeTarget "TacTechWidgetsExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B59576C730BF4929000BA36E /* Debug */,
+				B59576C830BF4929000BA36E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
